@@ -242,8 +242,8 @@
       "file": "assets/external/vegetation/conifer_detailed.glb",
       "source": "https://www.innerscene.com/tools/library/3d-parts/conifer-detailed-needles-ca8e7cef",
       "license": "CC0 1.0 Universal",
-      "bytes": 228160,
-      "sha256": "aae9034d0cd92185ba466165e04a95c65c2bc79c34535688674a9e002056d2ac",
+      "bytes": 239392,
+      "sha256": "18ad08d8673a73bc7dea1c17f2bff061b0444b2c5f72e1bf2921eedca295ce2b",
       "format": "glb",
       "notes": "CC0 conifer with individual needle strips.",
       "inspection": {
@@ -253,7 +253,7 @@
         "textures": 0,
         "images": 0,
         "animations": 0,
-        "triangles_estimate": 3144,
+        "triangles_estimate": 3300,
         "extensions_used": [],
         "extensions_required": []
       }
@@ -262,8 +262,8 @@
       "file": "assets/external/vegetation/broadleaf_spreading.glb",
       "source": "https://www.innerscene.com/tools/library/3d-parts/spreading-broadleaf-tree-in-leaf-7-m-3c8379b2",
       "license": "CC0 1.0 Universal",
-      "bytes": 235936,
-      "sha256": "d0ce0b800ac750fe6f2161573836c4a2f5ceadef459c00197e2309f8558f1a8e",
+      "bytes": 234208,
+      "sha256": "73b707dddbd529dcd5d8ea24c92fe47945a99a70c299b04f0a1e0dd5b979a267",
       "format": "glb",
       "notes": "CC0 broadleaf tree, leaf-by-leaf, 7 m.",
       "inspection": {
@@ -273,7 +273,7 @@
         "textures": 0,
         "images": 0,
         "animations": 0,
-        "triangles_estimate": 3252,
+        "triangles_estimate": 3228,
         "extensions_used": [],
         "extensions_required": []
       }
@@ -282,8 +282,8 @@
       "file": "assets/external/vegetation/broadleaf_small.glb",
       "source": "https://www.innerscene.com/tools/library/3d-parts/small-broadleaf-street-tree-in-leaf-6-5-m-4e134156",
       "license": "CC0 1.0 Universal",
-      "bytes": 229888,
-      "sha256": "15a179b399d2a5713fac56885d361141728487ec6ed70fc92c9d8665e4c53e2c",
+      "bytes": 237664,
+      "sha256": "9879f9ab3471bc6d8f2502f07616961894b6b9a657c0b7648c9d6f3a5e6a2589",
       "format": "glb",
       "notes": "CC0 broadleaf tree, leaf-by-leaf, 6.5 m.",
       "inspection": {
@@ -293,82 +293,145 @@
         "textures": 0,
         "images": 0,
         "animations": 0,
-        "triangles_estimate": 3168,
+        "triangles_estimate": 3276,
         "extensions_used": [],
         "extensions_required": []
       }
     },
     {
-      "file": "assets/external/audio/explosion_mid_01.ogg",
-      "source": "https://bigsoundbank.com/explosion-1-s1807.html",
-      "license": "CC0 (public domain)",
-      "bytes": 9740,
-      "sha256": "6a1c2adfafbb74384cdacdc7337773b681c8d41bfd7f79f8baf626e0462e53aa",
-      "format": "ogg",
-      "notes": "Explosion recorded at about 150 m; CC0."
-    },
-    {
-      "file": "assets/external/audio/explosion_close_01.ogg",
-      "source": "https://bigsoundbank.com/explosion-2-s1808.html",
-      "license": "CC0 (public domain)",
-      "bytes": 11257,
-      "sha256": "391364c45297eabf75e25932435f48c4635e19c22668fc4fbd2823d6d864b55c",
-      "format": "ogg",
-      "notes": "Explosion recorded at about 10 m; CC0."
-    },
-    {
-      "file": "assets/external/audio/explosion_distant_01.ogg",
-      "source": "https://bigsoundbank.com/explosion-far-away-s1023.html",
-      "license": "CC0 (public domain)",
-      "bytes": 61221,
-      "sha256": "5d09a29c99341b501723971a40ea4e94e8d70290704e22e2e8e93a67d4885eaf",
-      "format": "ogg",
-      "notes": "Distant explosion recording; CC0."
-    },
-    {
-      "file": "assets/external/audio/explosion_distant_02.ogg",
-      "source": "https://bigsoundbank.com/explosion-far-away-2-s1806.html",
-      "license": "CC0 (public domain)",
-      "bytes": 21163,
-      "sha256": "8d3f0a80ccb6e9ae547e4df36bd9b4f596274769342cbce5feb52d6a9de5094e",
-      "format": "ogg",
-      "notes": "Distant explosion recording; CC0."
-    },
-    {
-      "file": "assets/external/audio/gunshot_single.ogg",
-      "source": "https://bigsoundbank.com/shot-beretta-m12-9-mm-s0437.html",
-      "license": "CC0 (public domain)",
-      "bytes": 56399,
-      "sha256": "d6c7335eee9ad3c686c6a659d402c21fcdc33dc5cdedf0ceec6f8bfffede8799",
-      "format": "ogg",
-      "notes": "Single automatic firearm shot recording; CC0."
-    },
-    {
       "file": "assets/external/audio/diesel_truck_engine.ogg",
       "source": "https://bigsoundbank.com/truck-engine-s1145.html",
       "license": "CC0 (public domain)",
-      "bytes": 1192286,
-      "sha256": "1b0facc773e9647ddb7fe21de53b364eea05fca53e7a66f39340efc539ce63e8",
+      "bytes": 268429,
+      "sha256": "261728f6902bce1c2b297bbcaef843349ab13d975ea91ca4bdc00e8854ac020a",
       "format": "ogg",
-      "notes": "Diesel truck engine recording; CC0."
+      "notes": "Diesel truck engine recording; CC0. Re-encoded for Android: 64k, 1 channels. Re-encoded for Android: 64k, 1 channels."
     },
     {
       "file": "assets/external/audio/wind_cornfield.ogg",
       "source": "https://bigsoundbank.com/wind-in-a-cornfield-s1097.html",
       "license": "CC0 (public domain)",
-      "bytes": 14103807,
-      "sha256": "46d3d57b233b995ba3dc4aa6a21c568f628589eca059fdbac7c5c44301a1dcf2",
+      "bytes": 2165792,
+      "sha256": "b0492bf2c4dc7000e71298a986c3d23e497ce5caea6a000fbf8febc005aad8e6",
       "format": "ogg",
-      "notes": "Wind in a cornfield ambience; CC0."
+      "notes": "Wind in a cornfield ambience; CC0. Re-encoded for Android: 96k, 2 channels. Re-encoded for Android: 96k, 2 channels."
     },
     {
       "file": "assets/external/audio/countryside_ambience.ogg",
       "source": "https://bigsoundbank.com/countryside-s0097.html",
       "license": "CC0 (public domain)",
-      "bytes": 3164674,
-      "sha256": "27b51798b25adf80ee96678cac8ea22dec3176aacdc6ec1f8c5d301945271347",
+      "bytes": 951658,
+      "sha256": "4d66531d8e716ffc03403cbbd818b3a890fa964d965d7383516730a43b4dd870",
       "format": "ogg",
-      "notes": "Rural countryside ambience with wind, insects and birds; CC0."
+      "notes": "Rural countryside ambience with wind, insects and birds; CC0. Re-encoded for Android: 96k, 2 channels. Re-encoded for Android: 96k, 2 channels."
+    },
+    {
+      "file": "assets/external/audio/military_sfx_mini/military_sfx_mini_free/assault_rifles/ar/ar_single_near_02.ogg",
+      "source": "https://hamsunqiu.itch.io/military-sfx-mini-free-12-cc0-gun-explosion-sounds",
+      "license": "CC0 1.0 Universal",
+      "bytes": 17993,
+      "sha256": "f270703ac303eeabc57a3e3653da44d3a29268f9b5d9090fdcaf38f2b54050cb",
+      "format": "ogg",
+      "notes": "Military SFX Mini WAV source military_sfx_mini_free/assault_rifles/ar/ar_single_near_02.wav; converted to OGG 96k for Godot/Android. Per-file source manifest retained."
+    },
+    {
+      "file": "assets/external/audio/military_sfx_mini/military_sfx_mini_free/assault_rifles/ar/ar_single_near_01.ogg",
+      "source": "https://hamsunqiu.itch.io/military-sfx-mini-free-12-cc0-gun-explosion-sounds",
+      "license": "CC0 1.0 Universal",
+      "bytes": 16405,
+      "sha256": "cbd9032474724668145bea00109dcd7ef5a73851923b8bdffdaca0152499c684",
+      "format": "ogg",
+      "notes": "Military SFX Mini WAV source military_sfx_mini_free/assault_rifles/ar/ar_single_near_01.wav; converted to OGG 96k for Godot/Android. Per-file source manifest retained."
+    },
+    {
+      "file": "assets/external/audio/military_sfx_mini/military_sfx_mini_free/sniper_rifles/sr/sr_single_near_04.ogg",
+      "source": "https://hamsunqiu.itch.io/military-sfx-mini-free-12-cc0-gun-explosion-sounds",
+      "license": "CC0 1.0 Universal",
+      "bytes": 18477,
+      "sha256": "dc10195e1b85959ddb3e57ecae46f0da6457829e646dc876bab50199e703542c",
+      "format": "ogg",
+      "notes": "Military SFX Mini WAV source military_sfx_mini_free/sniper_rifles/sr/sr_single_near_04.wav; converted to OGG 96k for Godot/Android. Per-file source manifest retained."
+    },
+    {
+      "file": "assets/external/audio/military_sfx_mini/military_sfx_mini_free/sniper_rifles/sr/sr_single_near_03.ogg",
+      "source": "https://hamsunqiu.itch.io/military-sfx-mini-free-12-cc0-gun-explosion-sounds",
+      "license": "CC0 1.0 Universal",
+      "bytes": 16206,
+      "sha256": "656d61a743231b3ea2f724e74014f91aac85e3fea89a83554731098482919ddf",
+      "format": "ogg",
+      "notes": "Military SFX Mini WAV source military_sfx_mini_free/sniper_rifles/sr/sr_single_near_03.wav; converted to OGG 96k for Godot/Android. Per-file source manifest retained."
+    },
+    {
+      "file": "assets/external/audio/military_sfx_mini/military_sfx_mini_free/pistols/pi_hand/pi_hand_single_near_01.ogg",
+      "source": "https://hamsunqiu.itch.io/military-sfx-mini-free-12-cc0-gun-explosion-sounds",
+      "license": "CC0 1.0 Universal",
+      "bytes": 7589,
+      "sha256": "f76efa7ca2297143da1a6baf3c5a95f30dc31356a98fff05abfb2c156188e480",
+      "format": "ogg",
+      "notes": "Military SFX Mini WAV source military_sfx_mini_free/pistols/pi_hand/pi_hand_single_near_01.wav; converted to OGG 96k for Godot/Android. Per-file source manifest retained."
+    },
+    {
+      "file": "assets/external/audio/military_sfx_mini/military_sfx_mini_free/pistols/pi_rev/pi_rev_single_near_01.ogg",
+      "source": "https://hamsunqiu.itch.io/military-sfx-mini-free-12-cc0-gun-explosion-sounds",
+      "license": "CC0 1.0 Universal",
+      "bytes": 36044,
+      "sha256": "f94e2bc77b1a158f2849d80ac0f0bd4dd24e367680c728a1a9534af627e64dff",
+      "format": "ogg",
+      "notes": "Military SFX Mini WAV source military_sfx_mini_free/pistols/pi_rev/pi_rev_single_near_01.wav; converted to OGG 96k for Godot/Android. Per-file source manifest retained."
+    },
+    {
+      "file": "assets/external/audio/military_sfx_mini/military_sfx_mini_free/battle_rifles/br/br_single_near_01.ogg",
+      "source": "https://hamsunqiu.itch.io/military-sfx-mini-free-12-cc0-gun-explosion-sounds",
+      "license": "CC0 1.0 Universal",
+      "bytes": 143036,
+      "sha256": "874108020076241202f1d8fca2ce8c8e543a4e04927399b19a924343c20f4426",
+      "format": "ogg",
+      "notes": "Military SFX Mini WAV source military_sfx_mini_free/battle_rifles/br/br_single_near_01.wav; converted to OGG 96k for Godot/Android. Per-file source manifest retained."
+    },
+    {
+      "file": "assets/external/audio/military_sfx_mini/military_sfx_mini_free/explosions/fx_exp/fx_exp_single_far_01.ogg",
+      "source": "https://hamsunqiu.itch.io/military-sfx-mini-free-12-cc0-gun-explosion-sounds",
+      "license": "CC0 1.0 Universal",
+      "bytes": 8618,
+      "sha256": "472ff4f8a94de1da1a9c895701752def0cf43c794a97bdc9dd3b285c2f197975",
+      "format": "ogg",
+      "notes": "Military SFX Mini WAV source military_sfx_mini_free/explosions/fx_exp/fx_exp_single_far_01.wav; converted to OGG 96k for Godot/Android. Per-file source manifest retained."
+    },
+    {
+      "file": "assets/external/audio/military_sfx_mini/military_sfx_mini_free/explosions/fx_exp/fx_exp_single_near_01.ogg",
+      "source": "https://hamsunqiu.itch.io/military-sfx-mini-free-12-cc0-gun-explosion-sounds",
+      "license": "CC0 1.0 Universal",
+      "bytes": 52341,
+      "sha256": "3be9355601d48b9b4c1f02c57a3dd8a00116bc9ce87f351ed05a52ed314a0665",
+      "format": "ogg",
+      "notes": "Military SFX Mini WAV source military_sfx_mini_free/explosions/fx_exp/fx_exp_single_near_01.wav; converted to OGG 96k for Godot/Android. Per-file source manifest retained."
+    },
+    {
+      "file": "assets/external/audio/military_sfx_mini/military_sfx_mini_free/machine_guns/mg/mg_single_near_01.ogg",
+      "source": "https://hamsunqiu.itch.io/military-sfx-mini-free-12-cc0-gun-explosion-sounds",
+      "license": "CC0 1.0 Universal",
+      "bytes": 102042,
+      "sha256": "1d0df370f02bb5ecd4a84ef934ae77b3f1cabb343ab092bcf174496552728a24",
+      "format": "ogg",
+      "notes": "Military SFX Mini WAV source military_sfx_mini_free/machine_guns/mg/mg_single_near_01.wav; converted to OGG 96k for Godot/Android. Per-file source manifest retained."
+    },
+    {
+      "file": "assets/external/audio/military_sfx_mini/military_sfx_mini_free/shotguns/sg/sg_single_near_01.ogg",
+      "source": "https://hamsunqiu.itch.io/military-sfx-mini-free-12-cc0-gun-explosion-sounds",
+      "license": "CC0 1.0 Universal",
+      "bytes": 8233,
+      "sha256": "16e952439a6ed299978d71530e407dbda5b13de4042b912b5ea7f1e5f9020514",
+      "format": "ogg",
+      "notes": "Military SFX Mini WAV source military_sfx_mini_free/shotguns/sg/sg_single_near_01.wav; converted to OGG 96k for Godot/Android. Per-file source manifest retained."
+    },
+    {
+      "file": "assets/external/audio/military_sfx_mini/military_sfx_mini_free/shotguns/sg/sg_single_near_02.ogg",
+      "source": "https://hamsunqiu.itch.io/military-sfx-mini-free-12-cc0-gun-explosion-sounds",
+      "license": "CC0 1.0 Universal",
+      "bytes": 125348,
+      "sha256": "bf06ca554ffcc309bb87cb531ef00bf29ce9755f4963d72445321c0dc042af39",
+      "format": "ogg",
+      "notes": "Military SFX Mini WAV source military_sfx_mini_free/shotguns/sg/sg_single_near_02.wav; converted to OGG 96k for Godot/Android. Per-file source manifest retained."
     }
   ]
 }
