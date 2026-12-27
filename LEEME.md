@@ -35,9 +35,12 @@ Cada etapa debe mantener pruebas de juego, rendimiento y exportación Android.
 - El benchmark de CI no equivale a una medición de FPS en un teléfono.
 
 ## Controles
+- Despliegue por cartas: Fusileros (5 soldados, 150 suministros), Apoyo MG (5 soldados, 150) y Tanque (1 vehículo, 350).
+- Seleccioná una carta y tocá un punto libre del sector azul para desplegar; la zona válida queda resaltada.
+- Las cartas se desactivan si faltan suministros o se alcanza el límite de fuerzas.
+- Tocá la misma carta otra vez o elegí una orden para cancelar el despliegue.
+- La banda superior del panel inferior contiene órdenes desplazables: seleccionar, mover, atacar, patrullar, seguir, defender y replegar.
 - Toca un soldado o tanque azul para seleccionar su escuadrón.
-- Modos: Mover, Atacar, Patrullar, Seguir, Defender y Replegar.
-- +Fusil y +MG cuestan 150; +Tanque cuesta 350.
 - Arrastra para mover la cámara. Dos dedos para zoom y desplazamiento.
 - El minimapa permite cambiar de sector.
 - El 5.º soldado de cada escuadrón de fusileros es antitanque.
