@@ -1,0 +1,87 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          keytool -genkeypair \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -keypass android \
+            -alias androiddebugkey \
+            -keyalg RSA \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -validity 10000
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Install Godot 4.3
+        run: |
+          mkdir -p build /tmp/godot /root/.local/share/godot/export_templates/4.3.stable
+          curl -fL --retry 3 \
+            -o /tmp/godot/editor.zip \
+            https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q -o /tmp/godot/editor.zip -d /tmp/godot
+          echo "GODOT=/tmp/godot/Godot_v4.3-stable_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Install Android export templates
+        run: |
+          curl -fL --retry 3 \
+            -o /tmp/godot/templates.tpz \
+            https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          unzip -q -o /tmp/godot/templates.tpz -d /tmp/godot/templates
+          cp -a /tmp/godot/templates/templates/. /root/.local/share/godot/export_templates/4.3.stable/
+
+      - name: Run headless tests
+        run: |
+          "$GODOT" --headless --path . -s test.gd
+          "$GODOT" --headless --path . -s ui_test.gd
+
+      - name: Build Android APK
+        run: |
+          "$GODOT" --headless --path . --export-debug "Android" build/FrenteRoto-v0.2-debug.apk
+          test -s build/FrenteRoto-v0.2-debug.apk
+          sha256sum build/FrenteRoto-v0.2-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Frente-Roto-v0.2-Android
+          path: build/FrenteRoto-v0.2-debug.apk
+          if-no-files-found: error
