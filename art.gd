@@ -65,14 +65,19 @@ static func world(g):
 		g.draw_rect(g.box.abs(),Color(0.35,0.7,1.0,0.13),true)
 		g.draw_rect(g.box.abs(),Color(0.72,0.87,1.0,0.9),false,2)
 	var m=g.minimap()
-	g.draw_rect(m.grow(3),Color(0.66,0.69,0.51,0.85))
-	g.draw_rect(m,Color(0.035,0.055,0.045,0.92))
-	g.draw_rect(Rect2(m.position+Vector2(5,5),m.size-Vector2(10,10)),Color(0.16,0.21,0.15,0.55))
-	g.draw_rect(Rect2(m.position+Vector2(4,5),Vector2(m.size.x-8,2)),Color(0.75,0.78,0.58,0.55))
-	g.draw_rect(Rect2(m.position+Vector2(5,4),Vector2(2,m.size.y-8)),Color(0.75,0.78,0.58,0.4))
+	g.draw_rect(m.grow(4),Color(0.63,0.72,0.65,0.9))
+	g.draw_rect(m,Color(0.025,0.04,0.035,0.96))
+	g.draw_texture_rect(GROUND,m.grow(-3),false,Color(0.72,0.82,0.72,0.92))
+	g.draw_rect(m.grow(-3),Color(0.8,0.88,0.82,0.65),false,1.5)
 	for h in g.houses:
 		g.draw_rect(Rect2(m.position+h.rect.position/g.W*m.size,h.rect.size/g.W*m.size),Color(0.73,0.65,0.45))
 	g.draw_arc(m.position+g.POINT/g.W*m.size,12,0,TAU,24,Color(1.0,0.88,0.18),2)
+	# Ventana de cámara sobre el mapa táctico.
+	var inv=g.xform().affine_inverse()
+	var corners=PackedVector2Array([inv*Vector2.ZERO,inv*Vector2(g.get_viewport_rect().size.x,0),inv*g.get_viewport_rect().size,inv*Vector2(0,g.get_viewport_rect().size.y)])
+	var mini_corners=PackedVector2Array()
+	for p in corners: mini_corners.append(m.position+p/g.W*m.size)
+	g.draw_polyline(mini_corners,true,Color(0.92,0.94,0.78,0.9),1.6)
 	for s in g.soldiers:
 		if s.active() and (s.team==0 or s.seen):
 			g.draw_circle(m.position+s.pos/g.W*m.size,5 if s.veh else 3,g.COL[s.team])
