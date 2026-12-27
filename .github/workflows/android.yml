@@ -72,7 +72,8 @@ jobs:
           cp -a /tmp/godot/templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
 
       - name: Import Godot project resources
-        run: "$GODOT" --headless --editor --path . --import --quit
+        run: |
+          "$GODOT" --headless --editor --path . --import --quit
 
       - name: Run headless tests
         run: |
