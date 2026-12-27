@@ -110,9 +110,9 @@ static func tactical_overlay(g,t):
 	var friendly=PackedVector2Array([Vector2(760,570),Vector2(930,520),Vector2(1110,610),Vector2(1040,790),Vector2(830,820),Vector2(700,690)])
 	var hostile=PackedVector2Array([Vector2(1290,360),Vector2(1510,300),Vector2(1690,420),Vector2(1600,590),Vector2(1370,570),Vector2(1240,470)])
 	g.draw_colored_polygon(friendly,Color(0.12,0.62,0.83,0.105))
-	g.draw_polyline(friendly,true,Color(0.20,0.82,1.0,0.82),3.0)
+	var friendly_line=friendly.duplicate()\n\tfriendly_line.append(friendly[0])\n\tg.draw_polyline(friendly_line,Color(0.20,0.82,1.0,0.82),3.0)
 	g.draw_colored_polygon(hostile,Color(0.78,0.18,0.15,0.075))
-	g.draw_polyline(hostile,true,Color(0.95,0.30,0.24,0.72),3.0)
+	var hostile_line=hostile.duplicate()\n\thostile_line.append(hostile[0])\n\tg.draw_polyline(hostile_line,Color(0.95,0.30,0.24,0.72),3.0)
 	# Agrupar unidades por equipo y escuadra para no saturar el mapa.
 	var groups={}
 	for s in g.soldiers:
