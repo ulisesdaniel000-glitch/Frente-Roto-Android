@@ -1,6 +1,6 @@
 extends RefCounted
 
-const GROUND = preload("res://assets/ground_tile.svg")
+const GROUND = preload("res://assets/battlefield_satellite.svg")
 const INFANTRY = preload("res://assets/infantry.svg")
 const TANK = preload("res://assets/tank.svg")
 const COVER_PROPS = preload("res://assets/cover_props.svg")
@@ -20,32 +20,6 @@ static func world(g):
 	var view=Rect2(Vector2.ZERO,g.get_viewport_rect().size).grow(150)
 	g.draw_set_transform_matrix(t)
 	g.draw_texture_rect(GROUND,Rect2(Vector2.ZERO,g.W),true)
-	for i in range(120):
-		var x=float((i*547+89)%2400); var y=float((i*311+47)%1500)
-		var r=14.0+float((i*29)%42)
-		oval(g,Vector2(x,y),Vector2(r*2,r*0.76),Color(0.24,0.31,0.19,0.18))
-	for r in [Rect2(0,715,2400,70),Rect2(1165,0,70,1500)]:
-		g.draw_rect(r.grow(14),Color(0.43,0.4,0.29))
-		g.draw_rect(r.grow(7),Color(0.55,0.49,0.34))
-		g.draw_rect(r,Color(0.2,0.23,0.22))
-		g.draw_rect(r.grow(-4),Color(0.25,0.27,0.26))
-	for x in range(20,2400,80):
-		rect(g,x,748,39,4,Color(0.83,0.78,0.53,0.85))
-		rect(g,x,754,39,1,Color(0.1,0.12,0.12,0.35))
-	for y in range(18,1500,80):
-		rect(g,1197,y,4,39,Color(0.83,0.78,0.53,0.85))
-	for i in range(32):
-		var x=float((i*227+117)%2400); var y=float((i*383+29)%1500)
-		oval(g,Vector2(x+7,y+3),Vector2(12+(i%5)*3,5+(i%3)*2),Color(0.12,0.15,0.15,0.48))
-		g.draw_arc(Vector2(x+8,y+2),5,PI,TAU,8,Color(0.63,0.59,0.44,0.38),1.2)
-	for p in [Vector2(20,550),Vector2(2180,550)]:
-		g.draw_rect(Rect2(p,Vector2(200,400)),Color(0.42,0.37,0.25))
-		g.draw_rect(Rect2(p+Vector2(8,8),Vector2(184,384)),Color(0.46,0.42,0.29))
-		for i in 14:
-			var x=p.x+14+(i*41)%170; var y=p.y+18+(i*67)%360
-			oval(g,Vector2(x+3,y+1.5),Vector2(7,3),Color(0.66,0.58,0.39,0.42))
-	oval(g,g.POINT,Vector2(356,56),Color(0.08,0.13,0.12,0.2))
-	g.draw_arc(g.POINT,150,0,TAU,64,Color(0.95,0.83,0.2,0.32),9)
 	g.draw_arc(g.POINT,150,0,TAU,64,Color(1.0,0.91,0.3),3)
 	var items=[]
 	for c in g.covers:
