@@ -81,6 +81,9 @@ jobs:
         run: |
           "$GODOT" --headless --editor --path . --import --quit
 
+      - name: Validate imported third-party assets in Godot 4.3
+        run: timeout 180s "$GODOT" --headless --path . -s tests/asset_import_test.gd
+
       - name: Run simulation tests
         run: timeout 180s "$GODOT" --headless --path . -s test.gd
 
