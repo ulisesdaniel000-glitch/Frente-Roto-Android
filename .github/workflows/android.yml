@@ -78,13 +78,18 @@ jobs:
 
       - name: Build Android APK
         run: |
-          "$GODOT" --headless --path . --export-debug "Android" build/FrenteRoto-v0.2-debug.apk
-          test -s build/FrenteRoto-v0.2-debug.apk
-          sha256sum build/FrenteRoto-v0.2-debug.apk
+          APK=build/FrenteRoto-v0.2-android-arm64-signed.apk
+          "$GODOT" --headless --path . --export-debug "Android" "$APK"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          BADGING=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")
+          echo "$BADGING" | grep -F "native-code: 'arm64-v8a'"
+          echo "$BADGING" | grep -F "sdkVersion:'21'"
+          sha256sum "$APK"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Frente-Roto-v0.2-Android
-          path: build/FrenteRoto-v0.2-debug.apk
+          name: Frente-Roto-v0.2-Android-arm64-signed
+          path: build/FrenteRoto-v0.2-android-arm64-signed.apk
           if-no-files-found: error
