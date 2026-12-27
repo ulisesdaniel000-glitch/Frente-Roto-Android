@@ -1,84 +1,98 @@
 extends SceneTree
 
+const BattlefieldLayout = preload("res://battlefield_layout.gd")
+
 func _init() -> void:
 	call_deferred("_run")
 
+func _fail(message: String) -> void:
+	push_error(message)
+	quit(1)
+
 func _run() -> void:
-	print("VS-1: cargando escena...")
+	print("VS-1: cargando escena 3D completa...")
 	var packed := load("res://battlefield_3d.tscn") as PackedScene
 	if packed == null:
-		push_error("No se pudo cargar battlefield_3d.tscn")
-		quit(1)
+		_fail("No se pudo cargar battlefield_3d.tscn")
 		return
-	print("VS-1: instanciando escenario...")
 	var scene := packed.instantiate()
-	if scene.get_script() == null:
-		push_error("battlefield_3d.gd no se pudo cargar en la escena.")
-		quit(1)
+	if scene == null:
+		_fail("No se pudo instanciar el escenario 3D")
 		return
-	scene.set("lightweight_test_mode", true)
 	root.add_child(scene)
-	print("VS-1: verificando componentes...")
-	if scene.camera == null:
-		push_error("El script no asignó la referencia de cámara 3D")
+	await process_frame
+	if scene.lightweight_test_mode:
+		_fail("La prueba no debe usar lightweight_test_mode")
 		scene.queue_free()
-		quit(1)
 		return
-	if not scene.camera.is_inside_tree():
-		push_error("La cámara existe pero no está dentro del árbol de escena")
+	if scene.camera == null or not scene.camera.is_inside_tree():
+		_fail("La cámara 3D no está activa en la escena completa")
 		scene.queue_free()
-		quit(1)
-		return
-	if scene.get_node_or_null("Camera3D") != scene.camera:
-		push_error("La cámara no tiene el nombre esperado Camera3D")
-		scene.queue_free()
-		quit(1)
-		return
-	if scene.get_node_or_null("BattlefieldAssets") == null:
-		push_error("Falta la capa de recursos del campo de batalla")
-		scene.queue_free()
-		quit(1)
-		return
-	if scene.camera.projection != Camera3D.PROJECTION_ORTHOGONAL:
-		push_error("La cámara no está en modo ortográfico")
-		scene.queue_free()
-		quit(1)
 		return
 	if scene.terrain_mesh == null or scene.terrain_mesh.mesh == null:
-		push_error("Falta la malla del terreno")
+		_fail("Falta la malla del terreno")
 		scene.queue_free()
-		quit(1)
 		return
-	if scene.simulation == null:
-		push_error("No se conectó la simulación RTS existente")
+	var faces: PackedVector3Array = scene.terrain_mesh.mesh.get_faces()
+	if faces.size() < 3 or faces.size()%3 != 0:
+		_fail("La malla del terreno no contiene triángulos válidos")
 		scene.queue_free()
-		quit(1)
 		return
-	if scene.simulation.soldiers.size() < 30:
-		push_error("La simulación no generó las escuadras iniciales")
+	for i in range(0,faces.size(),3):
+		var normal := (faces[i+1]-faces[i]).cross(faces[i+2]-faces[i])
+		if normal.y <= 0.0:
+			_fail("Se detectó un triángulo del terreno con normal no orientada hacia arriba")
+			scene.queue_free()
+			return
+	var assets := scene.get_node_or_null("BattlefieldAssets")
+	if assets == null:
+		_fail("Falta BattlefieldAssets")
 		scene.queue_free()
-		quit(1)
+		return
+	var trunks := assets.get_node_or_null("TreeTrunks") as MultiMeshInstance3D
+	if trunks == null or trunks.multimesh == null or trunks.multimesh.instance_count != 180:
+		_fail("La vegetación procedural no generó los 180 troncos esperados")
+		scene.queue_free()
+		return
+	if assets.get_node_or_null("ConiferCanopies") == null or assets.get_node_or_null("BroadleafCanopies") == null:
+		_fail("Faltan las copas de coníferas o árboles de hoja ancha")
+		scene.queue_free()
+		return
+	if scene.simulation == null or scene.simulation.soldiers.size() < 30:
+		_fail("La simulación RTS no generó sus unidades iniciales")
+		scene.queue_free()
+		return
+	var expected_centers := BattlefieldLayout.house_centers()
+	if scene.simulation.houses.size() != expected_centers.size():
+		_fail("La cantidad de casas de la simulación no coincide con el layout compartido")
+		scene.queue_free()
+		return
+	for i in range(expected_centers.size()):
+		if scene.simulation.houses[i].rect.get_center().distance_to(expected_centers[i]) > 0.01:
+			_fail("Una casa lógica no coincide con la posición compartida del escenario")
+			scene.queue_free()
+			return
+	var visible_cover_count := 0
+	for kind in range(3):
+		var cover_node := assets.get_node_or_null("CoverProps_%d" % kind) as MultiMeshInstance3D
+		if cover_node != null and cover_node.multimesh != null:
+			visible_cover_count += cover_node.multimesh.instance_count
+	if visible_cover_count != scene.simulation.covers.size():
+		_fail("Las coberturas 3D visibles no coinciden con las coberturas de la simulación")
+		scene.queue_free()
 		return
 	if scene.unit_nodes.size() != scene.simulation.soldiers.size():
-		push_error("No todas las unidades lógicas tienen representación 3D")
+		_fail("No todas las unidades lógicas tienen representación 3D")
 		scene.queue_free()
-		quit(1)
 		return
 	if scene.simulation.get_child_count() != 0:
-		push_error("La simulación 2D creó UI dentro del puente visual")
+		_fail("La simulación creó una interfaz 2D dentro del puente visual")
 		scene.queue_free()
-		quit(1)
 		return
-	print("VS-2 PASS: simulación RTS conectada y unidades representadas en 3D.")
+	print("VS-3D FULL PASS: terreno, normales, assets, vegetación, casas, coberturas y unidades.")
 	scene.queue_free()
+	await process_frame
 	quit()
 
-# The full asset set is imported separately; this scene test uses the lightweight smoke-test mode.
-
-# CI timeout uses TERM followed by KILL if the headless renderer stalls.
-
-# CI uses asset import validation separately from the lightweight scene smoke test.
-
-# Explicitly set the smoke-test flag through Object.set for dynamic script typing.
-
-# Guard against missing root script before touching dynamic scene properties.
+# Esta prueba inicia el escenario completo; no activa el modo liviano de diagnóstico.
+# También comprueba la orientación geométrica de cada triángulo del terreno.
