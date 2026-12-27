@@ -202,6 +202,10 @@ func _build_terrain() -> void:
 	terrain_mesh.mesh = st.commit()
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = GRASS_DIFFUSE
+	# El terreno debe seguir siendo visible desde ambos lados en el renderer
+	# Compatibility de Android; evita que una diferencia de winding lo oculte.
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = Color(0.92, 0.96, 0.84)
 	material.normal_enabled = true
 	material.normal_texture = GRASS_NORMAL
 	material.vertex_color_use_as_albedo = true
