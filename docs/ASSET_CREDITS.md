@@ -21,3 +21,8 @@ Origen, licencia, tamaño, SHA-256 e inspección GLB: assets/external/ASSET_MANI
 
 Tevy GLBs that require meshopt/quantization are converted with meshoptimizer gltfpack v1.3 (-noq -kn -km -ke) before Godot import. Original and converted hashes are kept in the manifest.
 Infantry remains excluded. VFX remains pending.
+
+## Recursos CC BY 4.0
+- VFX 2D Free by heyheythere — https://heyheythere.itch.io/vfx-2d-free — CC BY 4.0.
+
+Atribución requerida: VFX 2D Free by heyheythere - https://heyheythere.itch.io/vfx-2d-free - CC BY 4.0.

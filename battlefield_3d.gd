@@ -8,6 +8,33 @@ const GRASS_DIFFUSE := preload("res://assets/external/terrain/leafy_grass/diffus
 const GRASS_NORMAL := preload("res://assets/external/terrain/leafy_grass/nor_gl.jpg")
 const TANK_SCENE := preload("res://assets/external/vehicles/main_battle_tank_lod2.glb")
 const IFV_SCENE := preload("res://assets/external/vehicles/tracked_ifv_lod2.glb")
+const AUDIO_RIFLE := preload("res://assets/external/audio/military_sfx_mini/military_sfx_mini_free/assault_rifles/ar/ar_single_near_01.ogg")
+const AUDIO_MG := preload("res://assets/external/audio/military_sfx_mini/military_sfx_mini_free/machine_guns/mg/mg_single_near_01.ogg")
+const AUDIO_EXPLOSION := preload("res://assets/external/audio/military_sfx_mini/military_sfx_mini_free/explosions/fx_exp/fx_exp_single_near_01.ogg")
+const AUDIO_WIND := preload("res://assets/external/audio/wind_cornfield.ogg")
+const AUDIO_COUNTRYSIDE := preload("res://assets/external/audio/countryside_ambience.ogg")
+const VFX2D_SCRIPT := preload("res://addons/vfx_2d/vfx_2d.gd")
+
+class TacticalMinimap extends Control:
+	var battlefield: Variant
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO,size),Color(0.035,0.055,0.05,0.96),true)
+		draw_rect(Rect2(Vector2.ZERO,size),Color(0.42,0.51,0.39,0.95),false,1.5)
+		for i in range(1,4):
+			var x := size.x*float(i)/4.0
+			var y := size.y*float(i)/4.0
+			draw_line(Vector2(x,0),Vector2(x,size.y),Color(0.35,0.43,0.34,0.45),1.0)
+			draw_line(Vector2(0,y),Vector2(size.x,y),Color(0.35,0.43,0.34,0.45),1.0)
+		var road := PackedVector2Array([Vector2(0,size.y*0.17),Vector2(size.x*0.18,size.y*0.24),Vector2(size.x*0.43,size.y*0.39),Vector2(size.x*0.68,size.y*0.56),Vector2(size.x,size.y*0.82)])
+		for i in range(road.size()-1):
+			draw_line(road[i],road[i+1],Color(0.65,0.57,0.39,0.85),2.0)
+		if battlefield == null or battlefield.simulation == null:
+			return
+		for soldier in battlefield.simulation.soldiers:
+			var p := Vector2(soldier.pos.x/2400.0*size.x,soldier.pos.y/1500.0*size.y)
+			var marker := Color(0.22,0.58,0.98) if soldier.team == 0 else Color(0.95,0.25,0.20)
+			draw_circle(p,3.0 if soldier.veh else 2.0,marker)
 
 var camera: Camera3D
 var terrain_mesh: MeshInstance3D
@@ -20,6 +47,14 @@ var touch_moved := false
 var simulation: Node2D
 var unit_nodes: Dictionary = {}
 var lightweight_test_mode := false
+var effect_layer: CanvasLayer
+var ambient_players: Array[AudioStreamPlayer] = []
+var audio_instances: Array[AudioStreamPlayer3D] = []
+var last_gunshot_ms := 0
+var minimap: TacticalMinimap
+var selection_label: Label
+var pause_button: Button
+var command_mode := "move"
 
 func _ready() -> void:
 	noise.seed = 4817
@@ -32,10 +67,13 @@ func _ready() -> void:
 	asset_layer.set_script(preload("res://battlefield_assets.gd"))
 	add_child(asset_layer)
 	if not lightweight_test_mode:
-		asset_layer.call("build", self)
+		asset_layer.call("build",self)
+	_build_vfx_layer()
+	_build_audio()
 	_build_simulation_bridge()
 	_build_camera()
 	_build_hud()
+	_update_hud()
 func _build_lighting() -> void:
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
@@ -61,6 +99,84 @@ func _build_lighting() -> void:
 
 func _height_at(x: float, z: float) -> float:
 	return noise.get_noise_2d(x, z) * 10.0 + sin(x * 0.002) * 2.0
+
+func _build_vfx_layer() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	effect_layer = layer
+	add_child(effect_layer)
+
+func _build_audio() -> void:
+	var wind_stream := AUDIO_WIND.duplicate() as AudioStreamOggVorbis
+	wind_stream.loop = true
+	var wind_player := AudioStreamPlayer.new()
+	wind_player.stream = wind_stream
+	wind_player.volume_db = -26.0
+	add_child(wind_player)
+	wind_player.play()
+	ambient_players.append(wind_player)
+	var field_stream := AUDIO_COUNTRYSIDE.duplicate() as AudioStreamOggVorbis
+	field_stream.loop = true
+	var field_player := AudioStreamPlayer.new()
+	field_player.stream = field_stream
+	field_player.volume_db = -31.0
+	add_child(field_player)
+	field_player.play()
+	ambient_players.append(field_player)
+
+func _spawn_vfx(effect_name: String, world_position: Vector2, size_multiplier: float = 1.0) -> void:
+	if effect_layer == null or camera == null:
+		return
+	var effect := VFX2D_SCRIPT.new() as Node2D
+	if effect == null:
+		return
+	effect.set("effect",effect_name)
+	effect.set("size",Vector2(128,128)*size_multiplier)
+	effect_layer.add_child(effect)
+	effect.global_position = camera.unproject_position(Vector3(world_position.x,_height_at(world_position.x,world_position.y)+2.0,world_position.y))
+
+func _play_world_sound(stream: AudioStream, world_position: Vector2, volume_db: float = -8.0) -> void:
+	if audio_instances.size() >= 12:
+		var oldest := audio_instances.pop_front()
+		if is_instance_valid(oldest):
+			oldest.stop()
+			oldest.queue_free()
+	var player := AudioStreamPlayer3D.new()
+	player.stream = stream
+	player.volume_db = volume_db
+	player.unit_size = 24.0
+	player.max_distance = 650.0
+	add_child(player)
+	player.global_position = Vector3(world_position.x,_height_at(world_position.x,world_position.y)+2.0,world_position.y)
+	audio_instances.append(player)
+	player.finished.connect(func():
+		audio_instances.erase(player)
+		player.queue_free()
+	)
+	player.play()
+
+func _update_hud() -> void:
+	if minimap != null:
+		minimap.queue_redraw()
+	if selection_label == null or simulation == null:
+		return
+	var selected_units := 0
+	for soldier in simulation.soldiers:
+		if soldier.team == 0 and simulation.selected.has(soldier.squad):
+			selected_units += 1
+	selection_label.text = "ESCUADRAS: %d  •  UNIDADES: %d  •  %s" % [simulation.selected.size(),selected_units,"MOVER" if command_mode == "move" else "AVANZAR"]
+	if pause_button != null:
+		pause_button.text = "REANUDAR" if simulation.paused else "PAUSAR"
+
+func _set_command_mode(mode: String) -> void:
+	command_mode = mode
+	_update_hud()
+
+func _toggle_pause() -> void:
+	if simulation != null:
+		simulation.paused = not simulation.paused
+	_update_hud()
+
 
 func _build_terrain() -> void:
 	var st := SurfaceTool.new()
@@ -303,7 +419,7 @@ func _create_unit_visual(soldier) -> Dictionary:
 		var rifle := BoxMesh.new()
 		rifle.size = Vector3(0.13,0.13,1.0)
 		_add_unit_part(root,rifle,detail_material,Vector3(0.28,1.18,-0.38))
-	return {"root":root,"ring":ring}
+	return {"root":root,"ring":ring,"last_hp":soldier.hp,"last_flash":0.0,"was_dead":soldier.dead}
 func _sync_units() -> void:
 	if simulation == null:
 		return
@@ -314,19 +430,35 @@ func _sync_units() -> void:
 		if not unit_nodes.has(unit_id):
 			unit_nodes[unit_id] = _create_unit_visual(soldier)
 		var visual: Dictionary = unit_nodes[unit_id]
+		if soldier.hp < float(visual.get("last_hp",soldier.hp))-0.5:
+			_spawn_vfx("spark",soldier.pos,0.55)
+		if soldier.flash > float(visual.get("last_flash",0.0))+0.05:
+			var now := Time.get_ticks_msec()
+			if now-last_gunshot_ms > 110:
+				_play_world_sound(AUDIO_MG if soldier.mg else AUDIO_RIFLE,soldier.pos,-13.0)
+				last_gunshot_ms = now
+		if soldier.dead and not bool(visual.get("was_dead",false)):
+			if soldier.veh:
+				_spawn_vfx("explosion",soldier.pos,1.35)
+				_play_world_sound(AUDIO_EXPLOSION,soldier.pos,-3.0)
+			else:
+				_spawn_vfx("smoke",soldier.pos,0.8)
+		visual["last_hp"] = soldier.hp
+		visual["last_flash"] = soldier.flash
+		visual["was_dead"] = soldier.dead
+		unit_nodes[unit_id] = visual
 		var root: Node3D = visual.root
-		var terrain_y := _height_at(soldier.pos.x, soldier.pos.y)
-		root.position = Vector3(soldier.pos.x, terrain_y, soldier.pos.y)
+		var terrain_y := _height_at(soldier.pos.x,soldier.pos.y)
+		root.position = Vector3(soldier.pos.x,terrain_y,soldier.pos.y)
 		var facing: Vector2 = soldier.face
 		if facing.length_squared() > 0.001:
-			root.look_at(root.global_position + Vector3(facing.x, 0.0, facing.y), Vector3.UP)
+			root.look_at(root.global_position+Vector3(facing.x,0.0,facing.y),Vector3.UP)
 		visual.ring.visible = soldier.team == 0 and simulation.selected.has(soldier.squad)
 		root.visible = not soldier.dead or soldier.fall < 40.0
 	for unit_id in unit_nodes.keys():
 		if not live_ids.has(unit_id):
 			unit_nodes[unit_id].root.queue_free()
 			unit_nodes.erase(unit_id)
-
 func _build_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "Camera3D"
@@ -339,20 +471,73 @@ func _build_camera() -> void:
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
+	layer.layer = 10
 	add_child(layer)
 	var title := Label.new()
-	title.text = "FRENTE ROTO  /  SECTOR CENTRAL     •     RECONOCIMIENTO"
-	title.position = Vector2(22,18)
-	title.add_theme_color_override("font_color", Color(0.83,0.88,0.78))
-	title.add_theme_font_size_override("font_size", 18)
+	title.text = "FRENTE ROTO  /  SECTOR CENTRAL"
+	title.position = Vector2(20,14)
+	title.add_theme_color_override("font_color",Color(0.86,0.90,0.79))
+	title.add_theme_font_size_override("font_size",17)
 	layer.add_child(title)
 	var note := Label.new()
-	note.text = "VS-1  |  TERRENO 3D  |  CÁMARA TÁCTICA"
-	note.position = Vector2(22,44)
-	note.add_theme_color_override("font_color", Color(0.64,0.72,0.62))
-	note.add_theme_font_size_override("font_size", 12)
+	note.text = "OPERACIÓN TÁCTICA  •  TERRENO Y UNIDADES 3D"
+	note.position = Vector2(20,39)
+	note.add_theme_color_override("font_color",Color(0.65,0.74,0.63))
+	note.add_theme_font_size_override("font_size",11)
 	layer.add_child(note)
-
+	var viewport_size := get_viewport_rect().size
+	var map_panel := PanelContainer.new()
+	map_panel.position = Vector2(viewport_size.x-202.0,14.0)
+	var map_style := StyleBoxFlat.new()
+	map_style.bg_color = Color(0.035,0.055,0.05,0.94)
+	map_style.border_color = Color(0.42,0.51,0.39,0.95)
+	map_style.set_border_width_all(1)
+	map_style.set_corner_radius_all(3)
+	map_panel.add_theme_stylebox_override("panel",map_style)
+	minimap = TacticalMinimap.new()
+	minimap.battlefield = self
+	minimap.custom_minimum_size = Vector2(180,116)
+	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_panel.add_child(minimap)
+	layer.add_child(map_panel)
+	var command_panel := PanelContainer.new()
+	command_panel.position = Vector2(18,viewport_size.y-68.0)
+	command_panel.custom_minimum_size = Vector2(500,52)
+	command_panel.size = Vector2(500,52)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.035,0.055,0.05,0.94)
+	panel_style.border_color = Color(0.42,0.51,0.39,0.95)
+	panel_style.set_border_width_all(1)
+	panel_style.set_corner_radius_all(3)
+	command_panel.add_theme_stylebox_override("panel",panel_style)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",8)
+	command_panel.add_child(row)
+	selection_label = Label.new()
+	selection_label.text = "ESCUADRAS: 0  •  SELECCIONÁ UNIDADES"
+	selection_label.custom_minimum_size = Vector2(205,34)
+	selection_label.add_theme_color_override("font_color",Color(0.82,0.87,0.77))
+	selection_label.add_theme_font_size_override("font_size",11)
+	row.add_child(selection_label)
+	var move_button := Button.new()
+	move_button.text = "MOVER"
+	move_button.custom_minimum_size = Vector2(74,36)
+	move_button.focus_mode = Control.FOCUS_NONE
+	move_button.pressed.connect(func(): _set_command_mode("move"))
+	row.add_child(move_button)
+	var advance_button := Button.new()
+	advance_button.text = "AVANZAR"
+	advance_button.custom_minimum_size = Vector2(82,36)
+	advance_button.focus_mode = Control.FOCUS_NONE
+	advance_button.pressed.connect(func(): _set_command_mode("advance"))
+	row.add_child(advance_button)
+	pause_button = Button.new()
+	pause_button.text = "PAUSAR"
+	pause_button.custom_minimum_size = Vector2(78,36)
+	pause_button.focus_mode = Control.FOCUS_NONE
+	pause_button.pressed.connect(_toggle_pause)
+	row.add_child(pause_button)
+	layer.add_child(command_panel)
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
@@ -390,7 +575,7 @@ func _handle_tap(screen_position: Vector2) -> void:
 	var closest_distance := 30.0
 	for soldier in simulation.soldiers:
 		if soldier.team != 0 or not soldier.active(): continue
-		var world_position := Vector3(soldier.pos.x, _height_at(soldier.pos.x, soldier.pos.y) + (2.0 if not soldier.veh else 1.0), soldier.pos.y)
+		var world_position := Vector3(soldier.pos.x,_height_at(soldier.pos.x,soldier.pos.y)+(2.0 if not soldier.veh else 1.0),soldier.pos.y)
 		var screen_unit := camera.unproject_position(world_position)
 		var distance := screen_unit.distance_to(screen_position)
 		if distance < closest_distance:
@@ -407,16 +592,17 @@ func _handle_tap(screen_position: Vector2) -> void:
 	var origin := camera.project_ray_origin(screen_position)
 	var direction := camera.project_ray_normal(screen_position)
 	if absf(direction.y) < 0.0001: return
-	var distance_to_ground := -origin.y / direction.y
+	var distance_to_ground := -origin.y/direction.y
 	if distance_to_ground < 0.0: return
-	var point := origin + direction * distance_to_ground
-	var destination := Vector2(clampf(point.x, 0.0, MAP_SIZE.x), clampf(point.z, 0.0, MAP_SIZE.y))
+	var point := origin+direction*distance_to_ground
+	var destination := Vector2(clampf(point.x,0.0,MAP_SIZE.x),clampf(point.z,0.0,MAP_SIZE.y))
+	var use_cover := command_mode == "move"
 	for squad_id in simulation.selected.keys():
-		simulation.order(0, int(squad_id), destination, true)
-
+		simulation.order(0,int(squad_id),destination,use_cover)
 func _update_camera() -> void:
 	camera.position = Vector3(camera_target.x, 1450.0, camera_target.z + 1150.0)
 	camera.look_at(camera_target)
 
 func _process(_delta: float) -> void:
 	_sync_units()
+	_update_hud()

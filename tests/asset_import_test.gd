@@ -54,7 +54,22 @@ func _run() -> void:
 					quit(1)
 					return
 				audio_count += 1
-	print("ASSET IMPORT PASS: models=%d textures=%d audio=%d in Godot 4.3." % [model_count,texture_count,audio_count])
+	var vfx_script := load("res://addons/vfx_2d/vfx_2d.gd") as Script
+	if vfx_script == null:
+		push_error("VFX2D script failed to load.")
+		quit(1)
+		return
+	var vfx := vfx_script.new() as Node2D
+	for effect_name in ["explosion","smoke","spark","fire"]:
+		vfx.set("effect",effect_name)
+		var shader_material := vfx.get("material") as ShaderMaterial
+		if shader_material == null or shader_material.shader == null:
+			push_error("VFX shader failed: " + effect_name)
+			vfx.free()
+			quit(1)
+			return
+	vfx.free()
+	print("ASSET IMPORT PASS: models=%d textures=%d audio=%d VFX=4 in Godot 4.3." % [model_count,texture_count,audio_count])
 	quit()
 
 # This test intentionally imports every licensed asset recorded in ASSET_MANIFEST.json.
