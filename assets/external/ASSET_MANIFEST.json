@@ -143,8 +143,8 @@
       "file": "assets/external/fortifications/sandbag_firing_position_lod2.glb",
       "source": "https://tevy.dev/models/sandbag-firing-position",
       "license": "CC0 1.0",
-      "bytes": 228772,
-      "sha256": "9f6f210713a54592ef3f7ee6b3292279755d6e850e203aa5fc76a5acc7e758eb",
+      "bytes": 327840,
+      "sha256": "fb72a40810ec5c49417e6b037fcf6ea7cf14a406703eaa252553c103e43aebb8",
       "format": "glb",
       "notes": "LOD2 sandbag position, publisher: 2,002 triangles.",
       "inspection": {
@@ -155,22 +155,21 @@
         "images": 2,
         "animations": 0,
         "triangles_estimate": 2002,
-        "extensions_used": [
-          "KHR_texture_basisu"
-        ],
-        "extensions_required": [
-          "KHR_texture_basisu"
-        ]
+        "extensions_used": [],
+        "extensions_required": []
       },
       "original_sha256": "582de4617e8351f162f55423f750e56c60299803368970dc262a398bf1f33080",
-      "conversion": "meshoptimizer gltfpack v1.3 -noq -kn -km -ke"
+      "conversions": [
+        "glTF Transform 4.5.0 ktxdecompress (Basis/KTX2 to PNG)",
+        "meshoptimizer gltfpack v1.3 -noq -kn -km -ke"
+      ]
     },
     {
       "file": "assets/external/vehicles/tracked_ifv_lod2.glb",
       "source": "https://tevy.dev/models/tracked-infantry-fighting-vehicle",
       "license": "CC0 1.0",
-      "bytes": 448840,
-      "sha256": "f31aceeba375d79a2d517bbfe4ad4be3e498ead7df7b03ee8a1fa627bea52f97",
+      "bytes": 528384,
+      "sha256": "f3eea7a1c856b6d001416a9075267aed2b36d5aca4ac3f4b2c2cb336644da55a",
       "format": "glb",
       "notes": "LOD2 tracked IFV, publisher: 5,191 triangles.",
       "inspection": {
@@ -183,22 +182,22 @@
         "triangles_estimate": 5143,
         "extensions_used": [
           "KHR_materials_transmission",
-          "KHR_materials_emissive_strength",
-          "KHR_texture_basisu"
+          "KHR_materials_emissive_strength"
         ],
-        "extensions_required": [
-          "KHR_texture_basisu"
-        ]
+        "extensions_required": []
       },
       "original_sha256": "9ae9b63a42ae0e2fb8ecb86931a5b0d01c0df6fee2d965b880385586bfc467b5",
-      "conversion": "meshoptimizer gltfpack v1.3 -noq -kn -km -ke"
+      "conversions": [
+        "glTF Transform 4.5.0 ktxdecompress (Basis/KTX2 to PNG)",
+        "meshoptimizer gltfpack v1.3 -noq -kn -km -ke"
+      ]
     },
     {
       "file": "assets/external/vehicles/main_battle_tank_lod2.glb",
       "source": "https://tevy.dev/models/main-battle-tank",
       "license": "CC0 1.0",
-      "bytes": 510760,
-      "sha256": "fc089c8c6ec166f1cdd6be723697edda7ae6728b64c949c5985b9ac6946c2e4f",
+      "bytes": 594076,
+      "sha256": "8519d761423817c0928ac424606dbb792c30e7c39bb5c91b62c60e0fe0fb2aa7",
       "format": "glb",
       "notes": "LOD2 modern tank, publisher: 6,221 triangles.",
       "inspection": {
@@ -211,22 +210,22 @@
         "triangles_estimate": 6193,
         "extensions_used": [
           "KHR_materials_transmission",
-          "KHR_materials_emissive_strength",
-          "KHR_texture_basisu"
+          "KHR_materials_emissive_strength"
         ],
-        "extensions_required": [
-          "KHR_texture_basisu"
-        ]
+        "extensions_required": []
       },
       "original_sha256": "a62a5f5f507bae7251177dc74bbad845a12b24e4acee1f98bf4e8786b7f87f44",
-      "conversion": "meshoptimizer gltfpack v1.3 -noq -kn -km -ke"
+      "conversions": [
+        "glTF Transform 4.5.0 ktxdecompress (Basis/KTX2 to PNG)",
+        "meshoptimizer gltfpack v1.3 -noq -kn -km -ke"
+      ]
     },
     {
       "file": "assets/external/vegetation/conifer_detailed.glb",
       "source": "https://www.innerscene.com/tools/library/3d-parts/conifer-detailed-needles-ca8e7cef",
       "license": "CC0 1.0 Universal",
-      "bytes": 232480,
-      "sha256": "9e7ce6609ba0ea5481a4e24c3b7ad3881bd3e81391e938d82df8b4f1996706bf",
+      "bytes": 228160,
+      "sha256": "3320954ecf10db33c0dbeb6d276d2e39d509cd7e5d6071b936937d9193b8417b",
       "format": "glb",
       "notes": "CC0 conifer with individual needle strips.",
       "inspection": {
@@ -236,7 +235,7 @@
         "textures": 0,
         "images": 0,
         "animations": 0,
-        "triangles_estimate": 3204,
+        "triangles_estimate": 3144,
         "extensions_used": [],
         "extensions_required": []
       }
@@ -245,8 +244,8 @@
       "file": "assets/external/vegetation/broadleaf_spreading.glb",
       "source": "https://www.innerscene.com/tools/library/3d-parts/spreading-broadleaf-tree-in-leaf-7-m-3c8379b2",
       "license": "CC0 1.0 Universal",
-      "bytes": 235072,
-      "sha256": "1088922e504b1f96be73e21ccee847c445310cd614da79fff243fbb6ed058d59",
+      "bytes": 225568,
+      "sha256": "810c853f93885a0bf1d45c5ecbe65390f2930172eca54477479d92f20a6ad1a8",
       "format": "glb",
       "notes": "CC0 broadleaf tree, leaf-by-leaf, 7 m.",
       "inspection": {
@@ -256,7 +255,7 @@
         "textures": 0,
         "images": 0,
         "animations": 0,
-        "triangles_estimate": 3240,
+        "triangles_estimate": 3108,
         "extensions_used": [],
         "extensions_required": []
       }
@@ -265,8 +264,8 @@
       "file": "assets/external/vegetation/broadleaf_small.glb",
       "source": "https://www.innerscene.com/tools/library/3d-parts/small-broadleaf-street-tree-in-leaf-6-5-m-4e134156",
       "license": "CC0 1.0 Universal",
-      "bytes": 239392,
-      "sha256": "179ef47f9c2a262bbc762ebfbee1f218ed2306c140585067402b2d86c3833b08",
+      "bytes": 229888,
+      "sha256": "1e4b6e94c7e0090ba0731414113445f08f7552fa090788ab8f0f14981760f0d7",
       "format": "glb",
       "notes": "CC0 broadleaf tree, leaf-by-leaf, 6.5 m.",
       "inspection": {
@@ -276,7 +275,7 @@
         "textures": 0,
         "images": 0,
         "animations": 0,
-        "triangles_estimate": 3300,
+        "triangles_estimate": 3168,
         "extensions_used": [],
         "extensions_required": []
       }
