@@ -26,3 +26,6 @@ y en el teléfono.
 
 
 El pipeline descarga y convierte los modelos en un checkout aislado y hace rebase antes de publicar los binarios para no sobrescribir cambios simultáneos en la rama.
+
+
+El lote de audio militar se verifica mediante manifiesto CC0 por archivo antes de convertirlo a OGG para Android.
