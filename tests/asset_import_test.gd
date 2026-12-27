@@ -71,3 +71,5 @@ func _run() -> void:
 # This test intentionally imports every licensed asset recorded in ASSET_MANIFEST.json.
 
 # Validate all four included CC BY 4.0 VFX shaders in Godot 4.3.
+
+# VFX shaders are validated as resources; gameplay instantiates them only at runtime.
