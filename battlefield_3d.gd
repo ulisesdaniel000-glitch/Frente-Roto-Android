@@ -559,8 +559,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				last_pointer = event.position
 			elif touch_points.size() == 2:
 				var points: Array = touch_points.values()
-				pinch_last_distance = (points[0] as Vector2).distance_to(points[1] as Vector2)
-				pinch_last_midpoint = ((points[0] as Vector2)+(points[1] as Vector2))*0.5
+				var first: Vector2 = points[0]
+				var second: Vector2 = points[1]
+				pinch_last_distance = first.distance_to(second)
+				pinch_last_midpoint = (first+second)*0.5
 				touch_moved = true
 		else:
 			if touch_points.has(event.index):
