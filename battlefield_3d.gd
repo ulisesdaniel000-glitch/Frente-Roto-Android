@@ -252,7 +252,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			drag_active = false
 	elif event is InputEventScreenDrag and drag_active:
-		var delta := event.position - last_pointer
+		var delta: Vector2 = event.position - last_pointer
 		last_pointer = event.position
 		camera_target.x = clampf(camera_target.x - delta.x * camera.size / 720.0, -1050.0, 1050.0)
 		camera_target.z = clampf(camera_target.z - delta.y * camera.size / 720.0, -620.0, 620.0)
@@ -264,7 +264,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			camera.size = minf(2400.0, camera.size * 1.12)
 		_update_camera()
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		var delta := event.relative
+		var delta: Vector2 = event.relative
 		camera_target.x = clampf(camera_target.x - delta.x * camera.size / 720.0, -1050.0, 1050.0)
 		camera_target.z = clampf(camera_target.z - delta.y * camera.size / 720.0, -620.0, 620.0)
 		_update_camera()
