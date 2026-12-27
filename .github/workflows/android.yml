@@ -82,6 +82,7 @@ jobs:
           "$GODOT" --headless --path . -s ui_test.gd
           "$GODOT" --headless --path . -s menu_test.gd
           "$GODOT" --headless --path . -s perf_test.gd
+          "$GODOT" --headless --path . -s tests/vertical_slice_3d_test.gd
 
       - name: Build Android APK
         run: |
