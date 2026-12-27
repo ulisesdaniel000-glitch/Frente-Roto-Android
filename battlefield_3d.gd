@@ -396,7 +396,6 @@ func _create_unit_visual(soldier) -> Dictionary:
 	ring_mesh.inner_radius = 0.80 if soldier.veh else 0.72
 	ring_mesh.outer_radius = 0.90 if soldier.veh else 0.82
 	ring_mesh.ring_segments = 12
-	ring_mesh.pipe_segments = 4
 	var ring := _add_unit_part(root,ring_mesh,_unit_material(team_color),Vector3(0,0.12,0))
 	ring.visible = false
 	if soldier.veh and not lightweight_test_mode:
