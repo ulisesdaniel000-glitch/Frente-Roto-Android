@@ -1,7 +1,7 @@
 {
   "project": "Frente Roto",
   "engine_target": "Godot 4.3",
-  "scope": "First CC0 batch; infantry excluded by user instruction.",
+  "scope": "CC0 asset batch; infantry excluded.",
   "assets": [
     {
       "file": "assets/external/terrain/forest_ground_01/diffuse.jpg",
@@ -10,7 +10,7 @@
       "bytes": 3077552,
       "sha256": "e4d557ff61a0b42712a58e8a2e91c6010738977d4e172b7af47abd7d406ae735",
       "format": "jpg",
-      "notes": "Poly Haven PBR map; 2K preferred, 1K fallback."
+      "notes": "PBR texture map, 2K preferred."
     },
     {
       "file": "assets/external/terrain/forest_ground_01/nor_gl.jpg",
@@ -19,7 +19,7 @@
       "bytes": 5551101,
       "sha256": "aa23fa930c6303490f842f7c016c19d838263e8e4538d42508a9332e3fd76b69",
       "format": "jpg",
-      "notes": "Poly Haven PBR map; 2K preferred, 1K fallback."
+      "notes": "PBR texture map, 2K preferred."
     },
     {
       "file": "assets/external/terrain/dirt_aerial_02/diffuse.jpg",
@@ -28,7 +28,7 @@
       "bytes": 1723913,
       "sha256": "f4c81ff69a62773dd6dbfe8f3116980a53d8e730e1731ea7992836115d8f56c6",
       "format": "jpg",
-      "notes": "Poly Haven PBR map; 2K preferred, 1K fallback."
+      "notes": "PBR texture map, 2K preferred."
     },
     {
       "file": "assets/external/terrain/dirt_aerial_02/nor_gl.jpg",
@@ -37,7 +37,7 @@
       "bytes": 2567986,
       "sha256": "a907cdca993c1e1a0ffbd528de84916d58feda891f283f599b9d7c68bc33c603",
       "format": "jpg",
-      "notes": "Poly Haven PBR map; 2K preferred, 1K fallback."
+      "notes": "PBR texture map, 2K preferred."
     },
     {
       "file": "assets/external/buildings/old_farmhouse.glb",
@@ -46,7 +46,18 @@
       "bytes": 3024892,
       "sha256": "789b98b79c456ac76f1f5c986424768e583c390ba403c05a7b2bcd96c10f2fa3",
       "format": "glb",
-      "notes": "Static GLB; publisher declares 19,150 triangles and 3 embedded textures."
+      "notes": "Rural farmhouse, embedded materials.",
+      "inspection": {
+        "meshes": 1,
+        "nodes": 1,
+        "materials": 1,
+        "textures": 3,
+        "images": 3,
+        "animations": 0,
+        "triangles_estimate": 19150,
+        "extensions_used": [],
+        "extensions_required": []
+      }
     },
     {
       "file": "assets/external/buildings/old_village_house.glb",
@@ -55,25 +66,220 @@
       "bytes": 3354732,
       "sha256": "d48b60527a002fe146d12865464f6395d8f8cd09139672616acfb15fc7d96e07",
       "format": "glb",
-      "notes": "Static GLB; publisher declares 19,924 triangles and 3 embedded textures."
+      "notes": "Rural house, embedded materials.",
+      "inspection": {
+        "meshes": 1,
+        "nodes": 1,
+        "materials": 1,
+        "textures": 3,
+        "images": 3,
+        "animations": 0,
+        "triangles_estimate": 19924,
+        "extensions_used": [],
+        "extensions_required": []
+      }
+    },
+    {
+      "file": "assets/external/buildings/military_barracks.glb",
+      "source": "https://mint.gg/free-3d-models/military-barracks-building",
+      "license": "CC0 1.0 Universal",
+      "bytes": 1846608,
+      "sha256": "d8b880a137b79db613461ab0daa8193427c03810f73998d1ed85ec4d35918fe5",
+      "format": "glb",
+      "notes": "Weathered military barracks, embedded PBR.",
+      "inspection": {
+        "meshes": 1,
+        "nodes": 1,
+        "materials": 1,
+        "textures": 3,
+        "images": 3,
+        "animations": 0,
+        "triangles_estimate": 19032,
+        "extensions_used": [],
+        "extensions_required": []
+      }
+    },
+    {
+      "file": "assets/external/fortifications/concrete_bunker.glb",
+      "source": "https://mint.gg/free-3d-models/concrete-bunker",
+      "license": "CC0 1.0 Universal",
+      "bytes": 1891692,
+      "sha256": "4b74b53ac12c033c0a98d6ed7afe6df23a7d46d569dd2e453c860644ee7f16f6",
+      "format": "glb",
+      "notes": "Concrete bunker, firing slit and metal door.",
+      "inspection": {
+        "meshes": 1,
+        "nodes": 1,
+        "materials": 1,
+        "textures": 3,
+        "images": 3,
+        "animations": 0,
+        "triangles_estimate": 19706,
+        "extensions_used": [],
+        "extensions_required": []
+      }
+    },
+    {
+      "file": "assets/external/fortifications/military_checkpoint.glb",
+      "source": "https://mint.gg/free-3d-models/military-checkpoint",
+      "license": "CC0 1.0 Universal",
+      "bytes": 2764556,
+      "sha256": "bbf66b6ff01ab08c8dfddb9f03e4a6aa69c2840c9f564758f89b398c14a2f956",
+      "format": "glb",
+      "notes": "Checkpoint compound, guard hut and barriers.",
+      "inspection": {
+        "meshes": 1,
+        "nodes": 1,
+        "materials": 1,
+        "textures": 3,
+        "images": 3,
+        "animations": 0,
+        "triangles_estimate": 18734,
+        "extensions_used": [],
+        "extensions_required": []
+      }
     },
     {
       "file": "assets/external/fortifications/sandbag_firing_position_lod2.glb",
       "source": "https://tevy.dev/models/sandbag-firing-position",
       "license": "CC0 1.0",
-      "bytes": 147640,
-      "sha256": "582de4617e8351f162f55423f750e56c60299803368970dc262a398bf1f33080",
+      "bytes": 228772,
+      "sha256": "9f6f210713a54592ef3f7ee6b3292279755d6e850e203aa5fc76a5acc7e758eb",
       "format": "glb",
-      "notes": "LOD2; publisher declares 2,002 triangles."
+      "notes": "LOD2 sandbag position, publisher: 2,002 triangles.",
+      "inspection": {
+        "meshes": 1,
+        "nodes": 2,
+        "materials": 1,
+        "textures": 2,
+        "images": 2,
+        "animations": 0,
+        "triangles_estimate": 2002,
+        "extensions_used": [
+          "KHR_texture_basisu"
+        ],
+        "extensions_required": [
+          "KHR_texture_basisu"
+        ]
+      },
+      "original_sha256": "582de4617e8351f162f55423f750e56c60299803368970dc262a398bf1f33080",
+      "conversion": "meshoptimizer gltfpack v1.3 -noq -kn -km -ke"
     },
     {
       "file": "assets/external/vehicles/tracked_ifv_lod2.glb",
       "source": "https://tevy.dev/models/tracked-infantry-fighting-vehicle",
       "license": "CC0 1.0",
-      "bytes": 275220,
-      "sha256": "9ae9b63a42ae0e2fb8ecb86931a5b0d01c0df6fee2d965b880385586bfc467b5",
+      "bytes": 448840,
+      "sha256": "f31aceeba375d79a2d517bbfe4ad4be3e498ead7df7b03ee8a1fa627bea52f97",
       "format": "glb",
-      "notes": "LOD2; publisher declares 5,191 triangles."
+      "notes": "LOD2 tracked IFV, publisher: 5,191 triangles.",
+      "inspection": {
+        "meshes": 30,
+        "nodes": 56,
+        "materials": 5,
+        "textures": 2,
+        "images": 2,
+        "animations": 0,
+        "triangles_estimate": 5143,
+        "extensions_used": [
+          "KHR_materials_transmission",
+          "KHR_materials_emissive_strength",
+          "KHR_texture_basisu"
+        ],
+        "extensions_required": [
+          "KHR_texture_basisu"
+        ]
+      },
+      "original_sha256": "9ae9b63a42ae0e2fb8ecb86931a5b0d01c0df6fee2d965b880385586bfc467b5",
+      "conversion": "meshoptimizer gltfpack v1.3 -noq -kn -km -ke"
+    },
+    {
+      "file": "assets/external/vehicles/main_battle_tank_lod2.glb",
+      "source": "https://tevy.dev/models/main-battle-tank",
+      "license": "CC0 1.0",
+      "bytes": 510760,
+      "sha256": "fc089c8c6ec166f1cdd6be723697edda7ae6728b64c949c5985b9ac6946c2e4f",
+      "format": "glb",
+      "notes": "LOD2 modern tank, publisher: 6,221 triangles.",
+      "inspection": {
+        "meshes": 28,
+        "nodes": 53,
+        "materials": 5,
+        "textures": 2,
+        "images": 2,
+        "animations": 0,
+        "triangles_estimate": 6193,
+        "extensions_used": [
+          "KHR_materials_transmission",
+          "KHR_materials_emissive_strength",
+          "KHR_texture_basisu"
+        ],
+        "extensions_required": [
+          "KHR_texture_basisu"
+        ]
+      },
+      "original_sha256": "a62a5f5f507bae7251177dc74bbad845a12b24e4acee1f98bf4e8786b7f87f44",
+      "conversion": "meshoptimizer gltfpack v1.3 -noq -kn -km -ke"
+    },
+    {
+      "file": "assets/external/vegetation/conifer_detailed.glb",
+      "source": "https://www.innerscene.com/tools/library/3d-parts/conifer-detailed-needles-ca8e7cef",
+      "license": "CC0 1.0 Universal",
+      "bytes": 232480,
+      "sha256": "9e7ce6609ba0ea5481a4e24c3b7ad3881bd3e81391e938d82df8b4f1996706bf",
+      "format": "glb",
+      "notes": "CC0 conifer with individual needle strips.",
+      "inspection": {
+        "meshes": 1,
+        "nodes": 1,
+        "materials": 2,
+        "textures": 0,
+        "images": 0,
+        "animations": 0,
+        "triangles_estimate": 3204,
+        "extensions_used": [],
+        "extensions_required": []
+      }
+    },
+    {
+      "file": "assets/external/vegetation/broadleaf_spreading.glb",
+      "source": "https://www.innerscene.com/tools/library/3d-parts/spreading-broadleaf-tree-in-leaf-7-m-3c8379b2",
+      "license": "CC0 1.0 Universal",
+      "bytes": 235072,
+      "sha256": "1088922e504b1f96be73e21ccee847c445310cd614da79fff243fbb6ed058d59",
+      "format": "glb",
+      "notes": "CC0 broadleaf tree, leaf-by-leaf, 7 m.",
+      "inspection": {
+        "meshes": 1,
+        "nodes": 1,
+        "materials": 2,
+        "textures": 0,
+        "images": 0,
+        "animations": 0,
+        "triangles_estimate": 3240,
+        "extensions_used": [],
+        "extensions_required": []
+      }
+    },
+    {
+      "file": "assets/external/vegetation/broadleaf_small.glb",
+      "source": "https://www.innerscene.com/tools/library/3d-parts/small-broadleaf-street-tree-in-leaf-6-5-m-4e134156",
+      "license": "CC0 1.0 Universal",
+      "bytes": 239392,
+      "sha256": "179ef47f9c2a262bbc762ebfbee1f218ed2306c140585067402b2d86c3833b08",
+      "format": "glb",
+      "notes": "CC0 broadleaf tree, leaf-by-leaf, 6.5 m.",
+      "inspection": {
+        "meshes": 1,
+        "nodes": 1,
+        "materials": 2,
+        "textures": 0,
+        "images": 0,
+        "animations": 0,
+        "triangles_estimate": 3300,
+        "extensions_used": [],
+        "extensions_required": []
+      }
     }
   ]
 }
