@@ -34,6 +34,7 @@ menu.tscn
 
 ## Módulos actuales
 - `battlefield_3d.gd`: composición del mundo, cámara, input táctil, HUD, minimapa y puente visual.
+- `unit_selection.gd`: selección por toque, selección múltiple mediante recuadro y ciclo entre escuadras.
 - `battlefield_assets.gd`: caminos, piso forestal, bosques MultiMesh, edificios, coberturas y defensas.
 - `simulation.gd`: IA, búsqueda espacial, navegación AStarGrid2D, movimiento, combate y economía.
 - `battlefield_layout.gd`: fuente determinista de posiciones del mapa.
@@ -48,6 +49,8 @@ menu.tscn
 - Cámara ortográfica aérea inclinada.
 - Paneo de un dedo y zoom/paneo con dos dedos.
 - Toque para seleccionar escuadra y toque sobre terreno para emitir orden.
+- Selección múltiple de escuadras mediante recuadro táctil.
+- Ciclo entre escuadras cercanas mediante botón HUD.
 - HUD 2D como capa de interfaz y minimapa con marcadores derivados de la simulación.
 - Recursos externos documentados en `assets/external/ASSET_MANIFEST.json`.
 
@@ -72,7 +75,7 @@ menu.tscn
 
 ## Limitaciones conocidas
 - La simulación aún usa coordenadas Vector2 como plano lógico, aunque el mundo renderizado es 3D.
-- La selección actual es por escuadra y toque; la selección individual y por recuadro está pendiente.
+- La selección múltiple y el ciclo son por escuadra; la selección individual de soldados está pendiente.
 - El HUD actual es una primera interfaz de combate, no la interfaz táctica completa aprobada.
 - Los efectos VFX actuales incluyen una capa de pantalla; se migrarán a efectos 3D/pools al desarrollar el sistema de combate visual.
 - Los tests de CI verifican estructura y lógica, no calidad visual ni FPS del teléfono.

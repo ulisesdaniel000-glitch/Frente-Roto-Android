@@ -14,6 +14,18 @@ const AUDIO_EXPLOSION := preload("res://assets/external/audio/military_sfx_mini/
 const AUDIO_WIND := preload("res://assets/external/audio/wind_cornfield.ogg")
 const AUDIO_COUNTRYSIDE := preload("res://assets/external/audio/countryside_ambience.ogg")
 const VFX2D_SCRIPT := preload("res://addons/vfx_2d/vfx_2d.gd")
+const UNIT_SELECTION_SCRIPT := preload("res://unit_selection.gd")
+
+class SelectionOverlay extends Control:
+	var selection_rect := Rect2()
+	var active := false
+
+	func _draw() -> void:
+		if not active:
+			return
+		var rect := selection_rect.abs()
+		draw_rect(rect,Color(0.22,0.62,0.92,0.16),true)
+		draw_rect(rect,Color(0.72,0.88,1.0,0.95),false,2.0)
 
 class TacticalMinimap extends Control:
 	var battlefield: Variant
@@ -48,7 +60,13 @@ var touch_points: Dictionary = {}
 var pinch_last_distance := 0.0
 var pinch_last_midpoint := Vector2.ZERO
 var simulation: Variant
+var unit_selection: Variant
 var unit_nodes: Dictionary = {}
+var selection_overlay: SelectionOverlay
+var selection_box_mode := false
+var selection_dragging := false
+var selection_start_screen := Vector2.ZERO
+var selection_current_screen := Vector2.ZERO
 var lightweight_test_mode := false
 var effect_layer: CanvasLayer
 var ambient_players: Array[AudioStreamPlayer] = []
@@ -76,6 +94,8 @@ func _ready() -> void:
 		_build_audio()
 	_build_simulation_bridge()
 	_build_camera()
+	unit_selection = UNIT_SELECTION_SCRIPT.new()
+	unit_selection.configure(self)
 	_build_hud()
 	_update_hud()
 func _build_lighting() -> void:
@@ -168,13 +188,32 @@ func _update_hud() -> void:
 	for soldier in simulation.soldiers:
 		if soldier.team == 0 and simulation.selected.has(soldier.squad):
 			selected_units += 1
-	selection_label.text = "ESCUADRAS: %d  •  UNIDADES: %d  •  %s" % [simulation.selected.size(),selected_units,"MOVER" if command_mode == "move" else "AVANZAR"]
+	selection_label.text = "SEL: %d  UNID: %d  %s" % [simulation.selected.size(),selected_units,"CAJA" if selection_box_mode else ("MOVER" if command_mode == "move" else "AVANZAR")]
 	if pause_button != null:
 		pause_button.text = "REANUDAR" if simulation.paused else "PAUSAR"
 
 func _set_command_mode(mode: String) -> void:
 	command_mode = mode
 	_update_hud()
+
+func _toggle_selection_box_mode() -> void:
+	selection_box_mode = not selection_box_mode
+	if not selection_box_mode:
+		selection_dragging = false
+		_update_selection_overlay()
+	_update_hud()
+
+func _cycle_nearby_units() -> void:
+	if unit_selection != null and unit_selection.cycle_nearby():
+		_sync_units()
+		_update_hud()
+
+func _update_selection_overlay() -> void:
+	if selection_overlay == null:
+		return
+	selection_overlay.selection_rect = Rect2(selection_start_screen,selection_current_screen-selection_start_screen).abs()
+	selection_overlay.active = selection_dragging and touch_moved
+	selection_overlay.queue_redraw()
 
 func _toggle_pause() -> void:
 	if simulation != null:
@@ -522,8 +561,8 @@ func _build_hud() -> void:
 	layer.add_child(map_panel)
 	var command_panel := PanelContainer.new()
 	command_panel.position = Vector2(18,viewport_size.y-68.0)
-	command_panel.custom_minimum_size = Vector2(500,52)
-	command_panel.size = Vector2(500,52)
+	command_panel.custom_minimum_size = Vector2(560,52)
+	command_panel.size = Vector2(560,52)
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.035,0.055,0.05,0.94)
 	panel_style.border_color = Color(0.42,0.51,0.39,0.95)
@@ -531,33 +570,51 @@ func _build_hud() -> void:
 	panel_style.set_corner_radius_all(3)
 	command_panel.add_theme_stylebox_override("panel",panel_style)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation",8)
+	row.add_theme_constant_override("separation",6)
 	command_panel.add_child(row)
 	selection_label = Label.new()
 	selection_label.text = "ESCUADRAS: 0  •  SELECCIONÁ UNIDADES"
-	selection_label.custom_minimum_size = Vector2(205,34)
+	selection_label.custom_minimum_size = Vector2(150,34)
+	selection_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	selection_label.add_theme_color_override("font_color",Color(0.82,0.87,0.77))
 	selection_label.add_theme_font_size_override("font_size",11)
 	row.add_child(selection_label)
 	var move_button := Button.new()
 	move_button.text = "MOVER"
-	move_button.custom_minimum_size = Vector2(74,36)
+	move_button.custom_minimum_size = Vector2(62,36)
 	move_button.focus_mode = Control.FOCUS_NONE
 	move_button.pressed.connect(func(): _set_command_mode("move"))
 	row.add_child(move_button)
 	var advance_button := Button.new()
 	advance_button.text = "AVANZAR"
-	advance_button.custom_minimum_size = Vector2(82,36)
+	advance_button.custom_minimum_size = Vector2(68,36)
 	advance_button.focus_mode = Control.FOCUS_NONE
 	advance_button.pressed.connect(func(): _set_command_mode("advance"))
 	row.add_child(advance_button)
 	pause_button = Button.new()
 	pause_button.text = "PAUSAR"
-	pause_button.custom_minimum_size = Vector2(78,36)
+	pause_button.custom_minimum_size = Vector2(62,36)
 	pause_button.focus_mode = Control.FOCUS_NONE
 	pause_button.pressed.connect(_toggle_pause)
 	row.add_child(pause_button)
+	var box_button := Button.new()
+	box_button.text = "CAJA"
+	box_button.custom_minimum_size = Vector2(62,36)
+	box_button.focus_mode = Control.FOCUS_NONE
+	box_button.pressed.connect(_toggle_selection_box_mode)
+	row.add_child(box_button)
+	var cycle_button := Button.new()
+	cycle_button.text = "CICLAR"
+	cycle_button.custom_minimum_size = Vector2(64,36)
+	cycle_button.focus_mode = Control.FOCUS_NONE
+	cycle_button.pressed.connect(_cycle_nearby_units)
+	row.add_child(cycle_button)
 	layer.add_child(command_panel)
+	selection_overlay = SelectionOverlay.new()
+	selection_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	selection_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	selection_overlay.z_index = 100
+	layer.add_child(selection_overlay)
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
@@ -567,7 +624,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				touch_moved = false
 				touch_origin = event.position
 				last_pointer = event.position
+				if selection_box_mode:
+					selection_dragging = true
+					selection_start_screen = event.position
+					selection_current_screen = event.position
+					_update_selection_overlay()
 			elif touch_points.size() == 2:
+				selection_dragging = false
+				_update_selection_overlay()
 				var points: Array = touch_points.values()
 				var first: Vector2 = points[0]
 				var second: Vector2 = points[1]
@@ -578,7 +642,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			if touch_points.has(event.index):
 				touch_points.erase(event.index)
 			if touch_points.is_empty():
-				if drag_active and not touch_moved:
+				if selection_dragging:
+					var rect := Rect2(selection_start_screen,selection_current_screen-selection_start_screen).abs()
+					if touch_moved and rect.size.length() > 10.0:
+						unit_selection.select_in_screen_rect(rect)
+					else:
+						if unit_selection.select_at_screen(event.position):
+							_sync_units()
+							_update_hud()
+					selection_dragging = false
+					selection_box_mode = false
+					_update_selection_overlay()
+					_sync_units()
+					_update_hud()
+				elif drag_active and not touch_moved:
 					_handle_tap(event.position)
 				drag_active = false
 				touch_moved = false
@@ -608,13 +685,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			touch_moved = true
 			_update_camera()
 		else:
-			var delta: Vector2 = event.position-previous
-			if event.position.distance_to(touch_origin) > 10.0:
-				touch_moved = true
-			if touch_moved:
-				camera_target.x = clampf(camera_target.x-delta.x*camera.size/720.0,0.0,MAP_SIZE.x)
-				camera_target.z = clampf(camera_target.z-delta.y*camera.size/720.0,0.0,MAP_SIZE.y)
-				_update_camera()
+			if selection_dragging:
+				selection_current_screen = event.position
+				if event.position.distance_to(touch_origin) > 10.0:
+					touch_moved = true
+				_update_selection_overlay()
+			else:
+				var delta: Vector2 = event.position-previous
+				if event.position.distance_to(touch_origin) > 10.0:
+					touch_moved = true
+				if touch_moved:
+					camera_target.x = clampf(camera_target.x-delta.x*camera.size/720.0,0.0,MAP_SIZE.x)
+					camera_target.z = clampf(camera_target.z-delta.y*camera.size/720.0,0.0,MAP_SIZE.y)
+					_update_camera()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			camera.size = maxf(850.0,camera.size*0.88)
@@ -624,35 +707,27 @@ func _unhandled_input(event: InputEvent) -> void:
 			_update_camera()
 
 func _handle_tap(screen_position: Vector2) -> void:
-	if simulation == null: return
-	var closest = null
-	var closest_distance := 30.0
-	for soldier in simulation.soldiers:
-		if soldier.team != 0 or not soldier.active(): continue
-		var world_position := Vector3(soldier.pos.x,_height_at(soldier.pos.x,soldier.pos.y)+(2.0 if not soldier.veh else 1.0),soldier.pos.y)
-		var screen_unit := camera.unproject_position(world_position)
-		var distance := screen_unit.distance_to(screen_position)
-		if distance < closest_distance:
-			closest_distance = distance
-			closest = soldier
-	if closest != null:
-		if simulation.selected.has(closest.squad):
-			simulation.selected.erase(closest.squad)
-		else:
-			simulation.selected[closest.squad] = true
-		_sync_units()
+	if simulation == null:
 		return
-	if simulation.selected.is_empty(): return
+	if unit_selection != null and unit_selection.select_at_screen(screen_position):
+		_sync_units()
+		_update_hud()
+		return
+	if simulation.selected.is_empty():
+		return
 	var origin := camera.project_ray_origin(screen_position)
 	var direction := camera.project_ray_normal(screen_position)
-	if absf(direction.y) < 0.0001: return
+	if absf(direction.y) < 0.0001:
+		return
 	var distance_to_ground := -origin.y/direction.y
-	if distance_to_ground < 0.0: return
+	if distance_to_ground < 0.0:
+		return
 	var point := origin+direction*distance_to_ground
 	var destination := Vector2(clampf(point.x,0.0,MAP_SIZE.x),clampf(point.z,0.0,MAP_SIZE.y))
 	var use_cover := command_mode == "move"
 	for squad_id in simulation.selected.keys():
 		simulation.order(0,int(squad_id),destination,use_cover)
+
 func _update_camera() -> void:
 	camera.position = Vector3(camera_target.x, 1450.0, camera_target.z + 1150.0)
 	camera.look_at(camera_target)

@@ -7,6 +7,7 @@ Frente Roto es un RTS táctico para Android con campo de batalla, unidades, edif
 - `menu.tscn` / `menu.gd`: menú principal, campaña, briefing y ajustes locales.
 - `main.tscn`: entrada única al combate 3D; instancia `battlefield_3d.tscn`.
 - `battlefield_3d.gd`: mundo, cámara, HUD táctico, minimapa y adaptadores visuales de unidades.
+- `unit_selection.gd`: selección por toque, recuadro múltiple y ciclo de escuadras.
 - `battlefield_assets.gd`: terreno complementario, caminos, vegetación MultiMesh, poblado y fortificaciones.
 - `simulation.gd`: IA, movimiento, órdenes, economía y combate lógico. No dibuja ni recibe entrada 2D.
 - `battlefield_layout.gd`: posiciones compartidas entre simulación y escenario.
@@ -18,7 +19,8 @@ Frente Roto es un RTS táctico para Android con campo de batalla, unidades, edif
 - Edificios, ruinas, vegetación, caminos, coberturas y fortificaciones 3D.
 - Infantería procedural y vehículos 3D conectados a entidades reales.
 - Cámara aérea inclinada con paneo táctil y zoom de dos dedos.
-- Selección por toque, órdenes básicas, pausa y minimapa.
+- Selección por toque, selección múltiple de escuadras con recuadro y ciclo entre escuadras cercanas.
+- Órdenes básicas, pausa y minimapa.
 - Recursos externos con manifiesto de licencias y pruebas de importación.
 - Guardado, refuerzos avanzados, selección por recuadro, línea de visión completa, daño direccional y pool completo de efectos siguen pendientes.
 
@@ -34,7 +36,7 @@ Frente Roto es un RTS táctico para Android con campo de batalla, unidades, edif
 - Toque sobre terreno con escuadras seleccionadas: emitir orden según el modo activo.
 - Un dedo arrastrando: desplazar cámara.
 - Dos dedos: zoom y desplazamiento.
-- Botones HUD: Mover, Avanzar y Pausar.
+- Botones HUD: Mover, Avanzar, Pausar, Caja y Ciclar.
 
 ## Pruebas
 El flujo de CI ejecuta:
