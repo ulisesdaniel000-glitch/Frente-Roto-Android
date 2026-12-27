@@ -9,6 +9,8 @@ const CAMERA_MAX_SIZE := 1750.0
 const GRID_X := 120
 const GRID_Z := 75
 const TREE_COUNT := 180
+const VISUAL_SYNC_INTERVAL := 1.0 / 30.0
+const HUD_REFRESH_INTERVAL := 0.20
 const GRASS_DIFFUSE := preload("res://assets/external/terrain/leafy_grass/diffuse.jpg")
 const GRASS_NORMAL := preload("res://assets/external/terrain/leafy_grass/nor_gl.jpg")
 const TANK_SCENE := preload("res://assets/external/vehicles/main_battle_tank_lod2.glb")
@@ -131,6 +133,8 @@ var minimap: TacticalMinimap
 var selection_label: Label
 var pause_button: Button
 var command_mode := "move"
+var visual_sync_accumulator := 0.0
+var hud_refresh_accumulator := 0.0
 
 func _ready() -> void:
 	noise.seed = 4817
@@ -182,7 +186,7 @@ func _build_lighting() -> void:
 	sun.light_color = Color(1.0, 0.91, 0.76)
 	sun.light_energy = 1.15
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 2400.0
+	sun.directional_shadow_max_distance = 1100.0
 	add_child(sun)
 
 func _height_at(x: float, z: float) -> float:
@@ -244,8 +248,6 @@ func _play_world_sound(stream: AudioStream, world_position: Vector2, volume_db: 
 	player.play()
 
 func _update_hud() -> void:
-	if minimap != null:
-		minimap.queue_redraw()
 	if selection_label == null or simulation == null:
 		return
 	var selected_units := 0
@@ -862,6 +864,15 @@ func _build_map_boundary() -> void:
 	])
 	_ribbon(boundary,5.0,Color(0.30,0.37,0.27,0.9),1.0)
 
-func _process(_delta: float) -> void:
-	_sync_units()
-	_update_hud()
+func _process(delta: float) -> void:
+	visual_sync_accumulator += delta
+	if visual_sync_accumulator >= VISUAL_SYNC_INTERVAL:
+		visual_sync_accumulator = fmod(visual_sync_accumulator, VISUAL_SYNC_INTERVAL)
+		_sync_units()
+
+	hud_refresh_accumulator += delta
+	if hud_refresh_accumulator >= HUD_REFRESH_INTERVAL:
+		hud_refresh_accumulator = 0.0
+		if minimap != null:
+			minimap.queue_redraw()
+		_update_hud()
