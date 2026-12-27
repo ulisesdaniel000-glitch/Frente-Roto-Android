@@ -7,6 +7,7 @@ const SPATIAL_COLS=8
 const SPATIAL_ROWS=5
 const MAX_EFFECTS=64
 const Art=preload("res://art.gd")
+const BattlefieldLayout=preload("res://battlefield_layout.gd")
 const COL=[Color(0.25,0.55,1),Color(0.95,0.3,0.25)]
 
 class Soldier:
@@ -48,18 +49,14 @@ func setup(seed_value=7):
 	grid.region=Rect2i(0,0,60,38); grid.cell_size=Vector2(40,40); grid.offset=Vector2(20,20)
 	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
-	for p in [Vector2(620,330),Vector2(880,520),Vector2(760,1080),Vector2(1030,260),Vector2(980,1220)]:
-		for q in [p,W-p]:
-			var h={"rect":Rect2(q-Vector2(60,40),Vector2(120,80)),"hp":300.0}
-			houses.append(h); set_solid(h.rect,true)
-			for d in [Vector2(-72,0),Vector2(72,0),Vector2(0,-52),Vector2(0,52)]:
-				covers.append({"pos":q+d,"kind":1,"hp":1500.0,"house":h})
-	for i in 60:
-		var p=Vector2(randf_range(300,1180),randf_range(80,1420))
-		var k=[0,0,1,2][randi()%4]
-		for q in [p,W-p]:
-			if not houses.any(func(h): return h.rect.grow(30).has_point(q)):
-				covers.append({"pos":q,"kind":k,"hp":[200.0,400.0,900.0][k]})
+	for q in BattlefieldLayout.house_centers():
+		var h={"rect":Rect2(q-Vector2(60,40),Vector2(120,80)),"hp":300.0}
+		houses.append(h); set_solid(h.rect,true)
+		for d in [Vector2(-72,0),Vector2(72,0),Vector2(0,-52),Vector2(0,52)]:
+			covers.append({"pos":q+d,"kind":1,"hp":1500.0,"house":h})
+	for cover in BattlefieldLayout.random_cover_data():
+		var kind=int(cover.kind)
+		covers.append({"pos":cover.pos,"kind":kind,"hp":[200.0,400.0,900.0][kind]})
 	for t in 2:
 		var x=150.0 if t==0 else 2250.0
 		for i in 3: spawn(t,0,Vector2(x,350+i*350))
