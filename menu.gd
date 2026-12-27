@@ -254,7 +254,7 @@ func _add_action(caption: String, description: String, action: Callable, primary
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.disabled = disabled
 	button.focus_mode = Control.FOCUS_NONE
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.add_theme_font_size_override("font_size", 14)
 	button.add_theme_color_override("font_color", TEXT if not disabled else Color(0.43, 0.48, 0.42))
 	button.add_theme_stylebox_override("normal", _panel_style(Color(0.25, 0.32, 0.21) if primary else PANEL, Color(0.64, 0.71, 0.43) if primary else Color(0.30, 0.38, 0.29)))
@@ -265,6 +265,7 @@ func _add_action(caption: String, description: String, action: Callable, primary
 	if not description.is_empty():
 		var detail := _label(description, 10, MUTED)
 		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		detail.position.x = 8
 		content.add_child(detail)
 
