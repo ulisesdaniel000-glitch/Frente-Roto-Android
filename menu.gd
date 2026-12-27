@@ -1,126 +1,264 @@
 extends Control
 
 const GAME_SCENE := "res://main.tscn"
+const CONFIG_PATH := "user://frente_roto.cfg"
+const BG := Color(0.035, 0.047, 0.041, 1.0)
+const PANEL := Color(0.075, 0.091, 0.075, 0.97)
+const TEXT := Color(0.92, 0.93, 0.83)
+const MUTED := Color(0.66, 0.72, 0.63)
+const ACCENT := Color(0.76, 0.81, 0.53)
 
-var _start_button: Button
+var settings := {"master_volume": 0.8, "camera_sensitivity": 1.0, "show_tutorial": true}
+var content: VBoxContainer
+var page_title: Label
+var page_hint: Label
 
 func _ready() -> void:
-	_build_screen()
+	_load_settings()
+	_build_shell()
+	_show_main()
 
-func _build_screen() -> void:
+func _load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(CONFIG_PATH) == OK:
+		settings.master_volume = float(cfg.get_value("audio", "master_volume", 0.8))
+		settings.camera_sensitivity = float(cfg.get_value("gameplay", "camera_sensitivity", 1.0))
+		settings.show_tutorial = bool(cfg.get_value("gameplay", "show_tutorial", true))
+	_apply_audio()
+
+func _save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("audio", "master_volume", settings.master_volume)
+	cfg.set_value("gameplay", "camera_sensitivity", settings.camera_sensitivity)
+	cfg.set_value("gameplay", "show_tutorial", settings.show_tutorial)
+	cfg.save(CONFIG_PATH)
+
+func _apply_audio() -> void:
+	var bus := AudioServer.get_bus_index("Master")
+	if bus >= 0:
+		var volume := float(settings.master_volume)
+		AudioServer.set_bus_mute(bus, volume <= 0.001)
+		AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(volume, 0.001)))
+
+func _build_shell() -> void:
 	var background := ColorRect.new()
-	background.color = Color(0.035, 0.047, 0.041, 1.0)
+	background.color = BG
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 
 	var top_rule := ColorRect.new()
-	top_rule.color = Color(0.58, 0.62, 0.39, 0.9)
-	top_rule.position = Vector2(0, 0)
-	top_rule.size = Vector2(0, 4)
+	top_rule.color = ACCENT
+	top_rule.custom_minimum_size.y = 4
 	top_rule.anchor_right = 1.0
 	add_child(top_rule)
 
 	var margins := MarginContainer.new()
 	margins.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margins.add_theme_constant_override("margin_left", 34)
-	margins.add_theme_constant_override("margin_right", 34)
-	margins.add_theme_constant_override("margin_top", 24)
-	margins.add_theme_constant_override("margin_bottom", 20)
+	margins.add_theme_constant_override("margin_left", 28)
+	margins.add_theme_constant_override("margin_right", 28)
+	margins.add_theme_constant_override("margin_top", 20)
+	margins.add_theme_constant_override("margin_bottom", 18)
 	add_child(margins)
 
-	var page := VBoxContainer.new()
-	page.add_theme_constant_override("separation", 14)
-	margins.add_child(page)
+	var shell := VBoxContainer.new()
+	shell.add_theme_constant_override("separation", 12)
+	margins.add_child(shell)
 
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 10)
-	page.add_child(header)
+	shell.add_child(header)
 	var insignia := Label.new()
 	insignia.text = "FR"
 	insignia.add_theme_font_size_override("font_size", 25)
-	insignia.add_theme_color_override("font_color", Color(0.82, 0.83, 0.59))
-	insignia.add_theme_constant_override("outline_size", 2)
-	insignia.add_theme_color_override("font_outline_color", Color(0.08, 0.11, 0.08))
+	insignia.add_theme_color_override("font_color", ACCENT)
 	header.add_child(insignia)
 	var brand := VBoxContainer.new()
 	brand.add_theme_constant_override("separation", 0)
 	header.add_child(brand)
-	var brand_name := _label("FRENTE ROTO", 16, Color(0.91, 0.92, 0.82), true)
-	brand.add_child(brand_name)
-	brand.add_child(_label("CENTRO DE MANDO  /  ESTRATEGIA TÁCTICA", 10, Color(0.56, 0.62, 0.51)))
+	brand.add_child(_label("FRENTE ROTO", 16, TEXT, true))
+	brand.add_child(_label("CENTRO DE MANDO  /  ESTRATEGIA TÁCTICA", 9, MUTED))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(spacer)
+	header.add_child(_label("ANDROID  •  DESARROLLO", 9, MUTED))
 
-	var header_spacer := Control.new()
-	header_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(header_spacer)
-	header.add_child(_label("BUILD 0.5  •  ANDROID", 10, Color(0.59, 0.65, 0.53)))
+	var separator := ColorRect.new()
+	separator.color = Color(0.25, 0.32, 0.24)
+	separator.custom_minimum_size.y = 1
+	shell.add_child(separator)
 
-	var upper_space := Control.new()
-	upper_space.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_child(upper_space)
+	page_title = _label("", 23, TEXT, true)
+	shell.add_child(page_title)
+	page_hint = _label("", 11, MUTED)
+	page_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	shell.add_child(page_hint)
 
-	var eyebrow := _label("TEATRO DE OPERACIONES  /  MODO CAMPAÑA", 11, Color(0.72, 0.77, 0.56), true)
-	page.add_child(eyebrow)
-	var title := _label("LA LÍNEA\nNO DEBE CAER.", 42, Color(0.94, 0.93, 0.82), true)
-	title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	page.add_child(title)
-	var subtitle := _label("Dirigí tus escuadrones. Tomá el sector central. Sobreviví al contraataque.", 15, Color(0.68, 0.72, 0.64))
-	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	page.add_child(subtitle)
-
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.075, 0.091, 0.075, 0.96), Color(0.34, 0.41, 0.29, 0.9)))
-	page.add_child(panel)
-	var mission := VBoxContainer.new()
-	mission.add_theme_constant_override("separation", 8)
-	panel.add_child(mission)
-	mission.add_child(_label("OPERACIÓN  /  01", 10, Color(0.75, 0.79, 0.55), true))
-	mission.add_child(_label("SECTOR CENTRAL", 21, Color(0.91, 0.92, 0.82), true))
-	var objective := _label("OBJETIVO PRINCIPAL\nCapturar y mantener la zona de contacto mientras reducís la fuerza enemiga.", 13, Color(0.69, 0.74, 0.65))
-	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mission.add_child(objective)
-	var divider := ColorRect.new()
-	divider.color = Color(0.27, 0.34, 0.25)
-	divider.custom_minimum_size.y = 1
-	mission.add_child(divider)
-	mission.add_child(_label("FUERZAS DISPONIBLES  •  FUSILEROS  /  APOYO MG  /  BLINDADOS", 10, Color(0.59, 0.66, 0.54)))
-
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 10)
-	page.add_child(actions)
-	_start_button = _button("INICIAR OPERACIÓN", true)
-	_start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_start_button.pressed.connect(_start_operation)
-	actions.add_child(_start_button)
-	var controls_button := _button("CONTROLES", false)
-	controls_button.custom_minimum_size.x = 130
-	controls_button.pressed.connect(_show_controls)
-	actions.add_child(controls_button)
-
-	var lower_space := Control.new()
-	lower_space.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_child(lower_space)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	shell.add_child(scroll)
+	content = VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 10)
+	scroll.add_child(content)
 
 	var footer := HBoxContainer.new()
-	page.add_child(footer)
-	footer.add_child(_label("FRENTE ROTO  •  PROTOTIPO EN DESARROLLO", 9, Color(0.47, 0.54, 0.46)))
+	shell.add_child(footer)
+	footer.add_child(_label("FRENTE ROTO  •  PROYECTO EN DESARROLLO", 9, Color(0.47, 0.54, 0.46)))
 	var footer_spacer := Control.new()
 	footer_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(footer_spacer)
-	var exit_button := Button.new()
-	exit_button.text = "SALIR"
-	exit_button.flat = true
-	exit_button.add_theme_font_size_override("font_size", 10)
-	exit_button.add_theme_color_override("font_color", Color(0.65, 0.69, 0.61))
-	exit_button.pressed.connect(func() -> void: get_tree().quit())
-	footer.add_child(exit_button)
+	footer.add_child(_label("v0.6", 9, MUTED))
 
-func _label(value: String, font_size: int, color: Color, bold: bool = false) -> Label:
+func _clear_page(title: String, hint: String) -> void:
+	for child in content.get_children():
+		child.queue_free()
+	page_title.text = title
+	page_hint.text = hint
+
+func _show_main() -> void:
+	_clear_page("LA LÍNEA NO DEBE CAER.", "Dirigí tus escuadrones. Tomá el sector central. Sobreviví al contraataque.")
+	_add_spacer(8)
+	_add_action("NUEVA PARTIDA", "Comenzar una campaña desde el principio.", _show_campaign, true)
+	_add_action("CONTINUAR", "Todavía no hay una partida guardada.", _continue_game, false, true)
+	_add_action("AJUSTES", "Audio y opciones de juego.", _show_settings)
+	_add_action("CRÉDITOS", "Información del proyecto.", _show_credits)
+	_add_spacer(4)
+	_add_action("SALIR DEL JUEGO", "Cerrar Frente Roto.", func(): get_tree().quit())
+
+func _show_campaign() -> void:
+	_clear_page("SELECCIÓN DE CAMPAÑA", "Elegí un teatro de operaciones. Las demás campañas se incorporarán durante el desarrollo.")
+	_add_section("CAMPAÑA PRINCIPAL")
+	_add_action("01  •  SECTOR CENTRAL", "Disponible  |  Capturá y mantené la zona de contacto.", _show_briefing, true)
+	_add_action("02  •  LÍNEA DE SUMINISTROS", "Bloqueada  |  Próximamente.", func(): pass, false, true)
+	_add_action("03  •  CONTRAOFENSIVA", "Bloqueada  |  Próximamente.", func(): pass, false, true)
+	_add_back()
+
+func _show_briefing() -> void:
+	_clear_page("ORDEN DE OPERACIONES  /  01", "SECTOR CENTRAL")
+	_add_section("SITUACIÓN")
+	_add_paragraph("Las fuerzas enemigas avanzan hacia el cruce central. Tu unidad debe asegurar el sector y sostener la posición frente al contraataque.")
+	_add_section("OBJETIVOS")
+	_add_paragraph("01  Capturar la zona central.\n02  Mantener el control hasta alcanzar 100 puntos.\n03  Evitar que la fuerza propia sea aniquilada.")
+	_add_section("FUERZAS DISPONIBLES")
+	_add_paragraph("Fusileros  •  Apoyo de ametralladora  •  Unidad blindada")
+	_add_action("DESPLEGAR UNIDADES", _launch_game, true)
+	_add_back(_show_campaign)
+
+func _show_settings() -> void:
+	_clear_page("AJUSTES", "Las opciones se guardan automáticamente en este dispositivo.")
+	_add_section("AUDIO")
+	var volume_row := HBoxContainer.new()
+	content.add_child(volume_row)
+	volume_row.add_child(_label("Volumen general", 13, TEXT))
+	var volume_value := _label("%d%%" % roundi(float(settings.master_volume) * 100.0), 12, ACCENT, true)
+	volume_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	volume_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	volume_row.add_child(volume_value)
+	var volume := HSlider.new()
+	volume.min_value = 0.0
+	volume.max_value = 1.0
+	volume.step = 0.05
+	volume.value = float(settings.master_volume)
+	volume.custom_minimum_size.y = 28
+	volume.value_changed.connect(func(value: float):
+		settings.master_volume = value
+		volume_value.text = "%d%%" % roundi(value * 100.0)
+		_apply_audio()
+		_save_settings()
+	)
+	content.add_child(volume)
+	_add_section("JUGABILIDAD")
+	var sensitivity_row := HBoxContainer.new()
+	content.add_child(sensitivity_row)
+	sensitivity_row.add_child(_label("Sensibilidad de cámara", 13, TEXT))
+	var sensitivity_value := _label("%.1fx" % float(settings.camera_sensitivity), 12, ACCENT, true)
+	sensitivity_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sensitivity_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	sensitivity_row.add_child(sensitivity_value)
+	var sensitivity := HSlider.new()
+	sensitivity.min_value = 0.5
+	sensitivity.max_value = 2.0
+	sensitivity.step = 0.1
+	sensitivity.value = float(settings.camera_sensitivity)
+	sensitivity.value_changed.connect(func(value: float):
+		settings.camera_sensitivity = value
+		sensitivity_value.text = "%.1fx" % value
+		_save_settings()
+	)
+	content.add_child(sensitivity)
+	var tutorial := CheckButton.new()
+	tutorial.text = "Mostrar ayuda inicial"
+	tutorial.button_pressed = bool(settings.show_tutorial)
+	tutorial.toggled.connect(func(value: bool):
+		settings.show_tutorial = value
+		_save_settings()
+	)
+	content.add_child(tutorial)
+	_add_action("RESTABLECER AJUSTES", func():
+		settings = {"master_volume": 0.8, "camera_sensitivity": 1.0, "show_tutorial": true}
+		_save_settings()
+		_apply_audio()
+		_show_settings()
+	)
+	_add_back()
+
+func _show_credits() -> void:
+	_clear_page("CRÉDITOS", "FRENTE ROTO  /  ESTRATEGIA TÁCTICA PARA ANDROID")
+	_add_paragraph("Proyecto independiente en desarrollo.\n\nMotor: Godot Engine 4.3\nPlataforma objetivo: Android\n\nEsta versión es una base jugable. La campaña, los guardados, las opciones avanzadas y el contenido adicional se desarrollarán por etapas.")
+	_add_back()
+
+func _continue_game() -> void:
+	_show_main()
+
+func _launch_game() -> void:
+	get_tree().change_scene_to_file(GAME_SCENE)
+
+func _add_section(value: String) -> void:
+	content.add_child(_label(value, 10, ACCENT, true))
+
+func _add_paragraph(value: String) -> void:
+	var label := _label(value, 13, MUTED)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(label)
+
+func _add_spacer(height: float) -> void:
+	var spacer := Control.new()
+	spacer.custom_minimum_size.y = height
+	content.add_child(spacer)
+
+func _add_action(caption: String, description: String, action: Callable, primary: bool = false, disabled: bool = false) -> void:
+	var button := Button.new()
+	button.text = caption + ("   •   NO DISPONIBLE" if disabled else "")
+	button.custom_minimum_size.y = 54
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.disabled = disabled
+	button.focus_mode = Control.FOCUS_NONE
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_color_override("font_color", TEXT if not disabled else Color(0.43, 0.48, 0.42))
+	button.add_theme_stylebox_override("normal", _panel_style(Color(0.25, 0.32, 0.21) if primary else PANEL, Color(0.64, 0.71, 0.43) if primary else Color(0.30, 0.38, 0.29)))
+	button.add_theme_stylebox_override("hover", _panel_style(Color(0.35, 0.43, 0.27), ACCENT))
+	button.add_theme_stylebox_override("pressed", _panel_style(Color(0.18, 0.24, 0.17), ACCENT))
+	button.pressed.connect(action)
+	content.add_child(button)
+	if not description.is_empty():
+		var detail := _label(description, 10, MUTED)
+		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		detail.position.x = 8
+		content.add_child(detail)
+
+func _add_back(destination: Callable = Callable()) -> void:
+	_add_spacer(4)
+	var target := destination if destination.is_valid() else Callable(self, "_show_main")
+	_add_action("VOLVER", "", target)
+
+func _label(value: String, size: int, color: Color, bold: bool = false) -> Label:
 	var result := Label.new()
 	result.text = value
-	result.add_theme_font_size_override("font_size", font_size)
+	result.add_theme_font_size_override("font_size", size)
 	result.add_theme_color_override("font_color", color)
 	if bold:
-		result.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+		result.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.65))
 		result.add_theme_constant_override("shadow_offset_x", 1)
 		result.add_theme_constant_override("shadow_offset_y", 2)
 	return result
@@ -130,38 +268,9 @@ func _panel_style(background: Color, border: Color) -> StyleBoxFlat:
 	style.bg_color = background
 	style.border_color = border
 	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 18
-	style.content_margin_right = 18
-	style.content_margin_top = 15
-	style.content_margin_bottom = 15
+	style.set_corner_radius_all(6)
+	style.content_margin_left = 16
+	style.content_margin_right = 12
+	style.content_margin_top = 10
+	style.content_margin_bottom = 10
 	return style
-
-func _button(caption: String, primary: bool) -> Button:
-	var result := Button.new()
-	result.text = caption
-	result.custom_minimum_size.y = 54
-	result.focus_mode = Control.FOCUS_NONE
-	result.add_theme_font_size_override("font_size", 13)
-	result.add_theme_color_override("font_color", Color(0.95, 0.95, 0.84) if primary else Color(0.78, 0.82, 0.72))
-	var normal := _panel_style(Color(0.34, 0.40, 0.25) if primary else Color(0.10, 0.14, 0.11), Color(0.69, 0.73, 0.48) if primary else Color(0.34, 0.42, 0.32))
-	var hover := _panel_style(Color(0.43, 0.50, 0.30) if primary else Color(0.16, 0.22, 0.16), Color(0.82, 0.85, 0.61))
-	var pressed := _panel_style(Color(0.23, 0.29, 0.19), Color(0.82, 0.85, 0.61))
-	result.add_theme_stylebox_override("normal", normal)
-	result.add_theme_stylebox_override("hover", hover)
-	result.add_theme_stylebox_override("pressed", pressed)
-	result.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	return result
-
-func _start_operation() -> void:
-	_start_button.disabled = true
-	_start_button.text = "DESPLEGANDO..."
-	get_tree().change_scene_to_file(GAME_SCENE)
-
-func _show_controls() -> void:
-	var dialog := AcceptDialog.new()
-	dialog.title = "ÓRDENES DE CAMPO"
-	dialog.dialog_text = "SELECCIÓN\nTocá un soldado o tanque azul para seleccionar su escuadrón. Usá TODOS o CAJA para seleccionar varios.\n\nÓRDENES\nMOVER: desplazar escuadrones. ATACAR: asalto directo. PATRULLAR: alternar entre dos posiciones. DEFENDER: buscar cobertura. REPLEGAR: volver a la retaguardia.\n\nCÁMARA\nArrastrá con un dedo para mover el mapa. Usá dos dedos para acercar o alejar. El minimapa permite cambiar rápidamente de sector."
-	dialog.confirmed.connect(dialog.queue_free)
-	add_child(dialog)
-	dialog.popup_centered(Vector2i(560, 440))
