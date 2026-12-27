@@ -46,68 +46,89 @@ func _build_shell() -> void:
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 
-	var top_rule := ColorRect.new()
-	top_rule.color = ACCENT
-	top_rule.custom_minimum_size.y = 4
-	top_rule.anchor_right = 1.0
-	add_child(top_rule)
+	# Marco centrado: el menú deja de ocupar todo el ancho de la pantalla.
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.add_theme_constant_override("margin_left", 18)
+	center.add_theme_constant_override("margin_right", 18)
+	center.add_theme_constant_override("margin_top", 18)
+	center.add_theme_constant_override("margin_bottom", 18)
+	add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(minf(520.0, maxf(300.0, get_viewport_rect().size.x - 36.0)), 0)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.055, 0.071, 0.058, 0.97), Color(0.31, 0.39, 0.27)))
+	center.add_child(panel)
 
 	var margins := MarginContainer.new()
-	margins.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margins.add_theme_constant_override("margin_left", 28)
-	margins.add_theme_constant_override("margin_right", 28)
-	margins.add_theme_constant_override("margin_top", 20)
-	margins.add_theme_constant_override("margin_bottom", 18)
-	add_child(margins)
+	margins.add_theme_constant_override("margin_left", 26)
+	margins.add_theme_constant_override("margin_right", 26)
+	margins.add_theme_constant_override("margin_top", 24)
+	margins.add_theme_constant_override("margin_bottom", 20)
+	panel.add_child(margins)
 
 	var shell := VBoxContainer.new()
 	shell.add_theme_constant_override("separation", 12)
 	margins.add_child(shell)
 
 	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 10)
 	shell.add_child(header)
 	var insignia := Label.new()
 	insignia.text = "FR"
-	insignia.add_theme_font_size_override("font_size", 25)
+	insignia.add_theme_font_size_override("font_size", 27)
 	insignia.add_theme_color_override("font_color", ACCENT)
 	header.add_child(insignia)
 	var brand := VBoxContainer.new()
 	brand.add_theme_constant_override("separation", 0)
 	header.add_child(brand)
-	brand.add_child(_label("FRENTE ROTO", 16, TEXT, true))
+	brand.add_child(_label("FRENTE ROTO", 17, TEXT, true))
 	brand.add_child(_label("CENTRO DE MANDO  /  ESTRATEGIA TÁCTICA", 9, MUTED))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
-	header.add_child(_label("ANDROID  •  DESARROLLO", 9, MUTED))
+	var status := _label("ANDROID  •  v0.6", 9, MUTED)
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	header.add_child(status)
 
 	var separator := ColorRect.new()
-	separator.color = Color(0.25, 0.32, 0.24)
-	separator.custom_minimum_size.y = 1
+	separator.color = Color(0.34, 0.42, 0.28, 0.9)
+	separator.custom_minimum_size.y = 2
 	shell.add_child(separator)
 
-	page_title = _label("", 23, TEXT, true)
+	page_title = _label("", 22, TEXT, true)
+	page_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	shell.add_child(page_title)
 	page_hint = _label("", 11, MUTED)
+	page_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	page_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	shell.add_child(page_hint)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.y = 250
 	shell.add_child(scroll)
 	content = VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 10)
+	content.add_theme_constant_override("separation", 8)
 	scroll.add_child(content)
 
+	var footer_rule := ColorRect.new()
+	footer_rule.color = Color(0.20, 0.27, 0.19)
+	footer_rule.custom_minimum_size.y = 1
+	shell.add_child(footer_rule)
 	var footer := HBoxContainer.new()
 	shell.add_child(footer)
-	footer.add_child(_label("FRENTE ROTO  •  PROYECTO EN DESARROLLO", 9, Color(0.47, 0.54, 0.46)))
+	var footer_left := _label("FRENTE ROTO  •  PROYECTO EN DESARROLLO", 8, Color(0.47, 0.54, 0.46))
+	footer.add_child(footer_left)
 	var footer_spacer := Control.new()
 	footer_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(footer_spacer)
-	footer.add_child(_label("v0.6", 9, MUTED))
+	footer.add_child(_label("01 / 06", 8, MUTED))
 
 func _clear_page(title: String, hint: String) -> void:
 	for child in content.get_children():
