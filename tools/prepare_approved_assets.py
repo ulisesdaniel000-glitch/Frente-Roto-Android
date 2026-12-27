@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import hashlib,json,os,pathlib,struct,subprocess,sys,urllib.request,zipfile,io,tarfile
+import hashlib,json,os,pathlib,struct,subprocess,sys,urllib.request,zipfile,io,tarfile,shutil
 ROOT=pathlib.Path(__file__).resolve().parents[1]; OUT=ROOT/"assets"/"external"
 UA="FrenteRoto-AssetPipeline/1.1 (Godot 4.3)"; RECORDS=[]; GLTFPACK=None
 def get(url,limit=40000000):
@@ -97,9 +97,22 @@ def tevy(slug,folder,file,note):
  save(OUT/folder/file,get("https://tevy.dev/models/"+slug+"/v1/lod2.glb",8000000),"https://tevy.dev/models/"+slug,"CC0 1.0","glb",note)
 def inner(slug,file,note):
  save(OUT/"vegetation"/file,get("https://www.innerscene.com/api/library/"+slug+"/download",20000000),"https://www.innerscene.com/tools/library/3d-parts/"+slug,"CC0 1.0 Universal","glb",note)
-def sound(sound_id,file,note):
+def sound(sound_id,file,page_url,note):
  url="https://bigsoundbank.com/UPLOAD/ogg/"+sound_id+".ogg"
- save(OUT/"audio"/file,get(url,15000000),"https://bigsoundbank.com/sound-"+sound_id,"CC0 (public domain)","ogg",note)
+ save(OUT/"audio"/file,get(url,20000000),page_url,"CC0 (public domain)","ogg",note)
+
+def compress_audio(file,bitrate,channels):
+ path=OUT/"audio"/file
+ if not shutil.which("ffmpeg"):
+  print("WARNING: ffmpeg unavailable; keeping source OGG:",file); return
+ temp=path.with_name(path.stem+"_mobile.ogg")
+ subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(path),"-ac",str(channels),"-c:a","libvorbis","-b:a",bitrate,str(temp)],check=True,timeout=180)
+ data=temp.read_bytes()
+ if not data.startswith(b"OggS"): raise RuntimeError("Compressed audio is not OGG: "+file)
+ temp.replace(path)
+ rec=next(x for x in RECORDS if x["file"]==str(path.relative_to(ROOT)))
+ rec["bytes"]=len(data); rec["sha256"]=hashlib.sha256(data).hexdigest()
+ rec["notes"]+=" Re-encoded for Android: "+bitrate+", "+str(channels)+" channels."
 def main():
  poly("forrest_ground_01","forest_ground_01"); poly("dirt_aerial_02","dirt_aerial_02"); poly("leafy_grass","leafy_grass")
  mint("old-farmhouse","buildings","old_farmhouse.glb","Rural farmhouse, embedded materials.")
@@ -113,14 +126,17 @@ def main():
  inner("conifer-detailed-needles-ca8e7cef","conifer_detailed.glb","CC0 conifer with individual needle strips.")
  inner("spreading-broadleaf-tree-in-leaf-7-m-3c8379b2","broadleaf_spreading.glb","CC0 broadleaf tree, leaf-by-leaf, 7 m.")
  inner("small-broadleaf-street-tree-in-leaf-6-5-m-4e134156","broadleaf_small.glb","CC0 broadleaf tree, leaf-by-leaf, 6.5 m.")
- sound("1807","explosion_close_01.ogg","Real outdoor explosion recording, 48 kHz source; CC0.")
- sound("1808","explosion_close_02.ogg","Real outdoor explosion recording, 48 kHz source; CC0.")
- sound("1023","explosion_distant_01.ogg","Distant outdoor explosion recording; CC0.")
- sound("1806","explosion_distant_02.ogg","Distant outdoor explosion recording; CC0.")
- sound("0437","gunshot_single.ogg","Single firearm shot recording; CC0.")
- sound("1145","diesel_truck_engine.ogg","Diesel truck engine recording; CC0.")
- sound("1097","wind_cornfield.ogg","Wind in a cornfield ambience; CC0.")
- sound("0097","countryside_ambience.ogg","Rural countryside ambience with wind, insects and birds; CC0.")
+ sound("1807","explosion_mid_01.ogg","https://bigsoundbank.com/explosion-1-s1807.html","Explosion recorded at about 150 m; CC0.")
+ sound("1808","explosion_close_01.ogg","https://bigsoundbank.com/explosion-2-s1808.html","Explosion recorded at about 10 m; CC0.")
+ sound("1023","explosion_distant_01.ogg","https://bigsoundbank.com/explosion-far-away-s1023.html","Distant explosion recording; CC0.")
+ sound("1806","explosion_distant_02.ogg","https://bigsoundbank.com/explosion-far-away-2-s1806.html","Distant explosion recording; CC0.")
+ sound("0437","gunshot_single.ogg","https://bigsoundbank.com/shot-beretta-m12-9-mm-s0437.html","Single automatic firearm shot recording; CC0.")
+ sound("1145","diesel_truck_engine.ogg","https://bigsoundbank.com/truck-engine-s1145.html","Diesel truck engine recording; CC0.")
+ sound("1097","wind_cornfield.ogg","https://bigsoundbank.com/wind-in-a-cornfield-s1097.html","Wind in a cornfield ambience; CC0.")
+ sound("0097","countryside_ambience.ogg","https://bigsoundbank.com/countryside-s0097.html","Rural countryside ambience with wind, insects and birds; CC0.")
+ compress_audio("diesel_truck_engine.ogg","64k",1)
+ compress_audio("wind_cornfield.ogg","96k",2)
+ compress_audio("countryside_ambience.ogg","96k",2)
  for folder in ("buildings","fortifications","vehicles","vegetation"):
   for p in sorted((OUT/folder).glob("*.glb")): convert(p)
  (OUT/"ASSET_MANIFEST.json").write_text(json.dumps({"project":"Frente Roto","engine_target":"Godot 4.3","scope":"CC0 asset batch; infantry excluded.","assets":RECORDS},indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
@@ -142,10 +158,10 @@ Origen, licencia, tamaño, SHA-256 e inspección GLB: assets/external/ASSET_MANI
 - Innerscene — Conifer detailed needles: https://www.innerscene.com/tools/library/3d-parts/conifer-detailed-needles-ca8e7cef
 - Innerscene — Spreading broadleaf: https://www.innerscene.com/tools/library/3d-parts/spreading-broadleaf-tree-in-leaf-7-m-3c8379b2
 - Innerscene — Small broadleaf: https://www.innerscene.com/tools/library/3d-parts/small-broadleaf-street-tree-in-leaf-6-5-m-4e134156
-- BigSoundBank — Explosion #1, Explosion #2, distant explosions, single shot, truck engine and rural ambience; CC0.
+- BigSoundBank — [Explosion #1](https://bigsoundbank.com/explosion-1-s1807.html), [Explosion #2](https://bigsoundbank.com/explosion-2-s1808.html), [Explosion far away #1](https://bigsoundbank.com/explosion-far-away-s1023.html), [Explosion far away #2](https://bigsoundbank.com/explosion-far-away-2-s1806.html), [single shot](https://bigsoundbank.com/shot-beretta-m12-9-mm-s0437.html), [truck engine](https://bigsoundbank.com/truck-engine-s1145.html), [wind in a cornfield](https://bigsoundbank.com/wind-in-a-cornfield-s1097.html), [countryside ambience](https://bigsoundbank.com/countryside-s0097.html); CC0.
 
 Tevy GLBs that require meshopt/quantization are converted with meshoptimizer gltfpack v1.3 (-noq -kn -km -ke) before Godot import. Original and converted hashes are kept in the manifest.
-Infantry remains excluded. VFX/audio are not yet downloaded.
+Infantry remains excluded. VFX remains pending.
 """,encoding="utf-8")
  print("ASSET PIPELINE PASS",len(RECORDS),"files")
 if __name__=="__main__":
