@@ -385,6 +385,7 @@ func _add_unit_part(parent: Node3D, mesh: Mesh, material: Material, offset: Vect
 func _create_unit_visual(soldier) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "Unit_%d_%d" % [soldier.team,soldier.squad]
+	root.scale = Vector3.ONE * (5.0 if soldier.veh else 9.0)
 	add_child(root)
 	var team_color := Color(0.22,0.48,0.68) if soldier.team == 0 else Color(0.78,0.25,0.20)
 	var dark_color := team_color.darkened(0.48)
@@ -392,8 +393,10 @@ func _create_unit_visual(soldier) -> Dictionary:
 	var dark_material := _unit_material(dark_color)
 	var detail_material := _unit_material(Color(0.20,0.22,0.18))
 	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = 4.0 if soldier.veh else 0.72
-	ring_mesh.outer_radius = 4.35 if soldier.veh else 0.82
+	ring_mesh.inner_radius = 0.80 if soldier.veh else 0.72
+	ring_mesh.outer_radius = 0.90 if soldier.veh else 0.82
+	ring_mesh.ring_segments = 12
+	ring_mesh.pipe_segments = 4
 	var ring := _add_unit_part(root,ring_mesh,_unit_material(team_color),Vector3(0,0.12,0))
 	ring.visible = false
 	if soldier.veh and not lightweight_test_mode:
@@ -414,14 +417,20 @@ func _create_unit_visual(soldier) -> Dictionary:
 		var torso := CapsuleMesh.new()
 		torso.radius = 0.42
 		torso.height = 1.45
+		torso.radial_segments = 6
+		torso.rings = 3
 		_add_unit_part(root,torso,body_material,Vector3(0,1.05,0))
 		var head := SphereMesh.new()
 		head.radius = 0.31
 		head.height = 0.62
+		head.radial_segments = 6
+		head.rings = 3
 		_add_unit_part(root,head,_unit_material(Color(0.49,0.40,0.30)),Vector3(0,1.98,0))
 		var helmet := SphereMesh.new()
 		helmet.radius = 0.34
 		helmet.height = 0.28
+		helmet.radial_segments = 6
+		helmet.rings = 3
 		_add_unit_part(root,helmet,dark_material,Vector3(0,2.18,0))
 		var pack := BoxMesh.new()
 		pack.size = Vector3(0.52,0.72,0.34)
