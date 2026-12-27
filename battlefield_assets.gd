@@ -163,7 +163,7 @@ func _build_forests() -> void:
 	broadleaf_mat.roughness = 1.0
 	_add_multimesh(broadleaf_mesh,broadleaf_mat,broadleaf_transforms,"BroadleafCanopies")
 
-func _add_multimesh(mesh: Mesh, material: Material, transforms: Array[Transform3D], node_name: String) -> void:
+func _add_multimesh(mesh: Mesh, material: Material, transforms: Array, node_name: String) -> void:
 	if transforms.is_empty():
 		return
 	var multimesh := MultiMesh.new()
@@ -171,7 +171,8 @@ func _add_multimesh(mesh: Mesh, material: Material, transforms: Array[Transform3
 	multimesh.mesh = mesh
 	multimesh.instance_count = transforms.size()
 	for i in range(transforms.size()):
-		multimesh.set_instance_transform(i,transforms[i])
+		var instance_transform: Transform3D = transforms[i]
+		multimesh.set_instance_transform(i,instance_transform)
 	var instance := MultiMeshInstance3D.new()
 	instance.name = node_name
 	instance.multimesh = multimesh
