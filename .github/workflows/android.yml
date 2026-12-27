@@ -81,13 +81,20 @@ jobs:
         run: |
           "$GODOT" --headless --editor --path . --import --quit
 
-      - name: Run headless tests
-        run: |
-          "$GODOT" --headless --path . -s test.gd
-          "$GODOT" --headless --path . -s ui_test.gd
-          "$GODOT" --headless --path . -s menu_test.gd
-          "$GODOT" --headless --path . -s perf_test.gd
-          "$GODOT" --headless --path . -s tests/vertical_slice_3d_test.gd
+      - name: Run simulation tests
+        run: timeout 180s "$GODOT" --headless --path . -s test.gd
+
+      - name: Run UI tests
+        run: timeout 180s "$GODOT" --headless --path . -s ui_test.gd
+
+      - name: Run menu tests
+        run: timeout 180s "$GODOT" --headless --path . -s menu_test.gd
+
+      - name: Run performance tests
+        run: timeout 180s "$GODOT" --headless --path . -s perf_test.gd
+
+      - name: Run 3D vertical slice tests
+        run: timeout 180s "$GODOT" --headless --path . -s tests/vertical_slice_3d_test.gd
 
       - name: Build Android APK
         run: |
