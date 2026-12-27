@@ -1,0 +1,36 @@
+name: Prepare approved game assets
+on:
+  push:
+    branches: ["development/vertical-slice-3d"]
+    paths:
+      - "tools/prepare_approved_assets.py"
+      - "docs/ASSET_IMPORT_MANIFEST.md"
+      - ".github/workflows/prepare-approved-assets.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: approved-assets-\${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  download-and-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: \${{ github.ref_name }}
+          persist-credentials: true
+      - name: Download and inspect approved CC0 resources
+        run: python3 tools/prepare_approved_assets.py
+      - name: Commit verified assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/external docs/ASSET_CREDITS.md
+          if git diff --cached --quiet; then
+            echo "No verified asset changes."
+          else
+            git commit -m "Add verified free battlefield assets"
+            git push origin "HEAD:\${GITHUB_REF_NAME}"
+          fi
