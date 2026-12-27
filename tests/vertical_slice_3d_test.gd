@@ -6,16 +6,34 @@ func _init() -> void:
 func _run() -> void:
 	print("VS-1: cargando escena...")
 	var packed := load("res://battlefield_3d.tscn") as PackedScene
-	assert(packed != null, "No se pudo cargar battlefield_3d.tscn")
+	if packed == null:
+		push_error("No se pudo cargar battlefield_3d.tscn")
+		quit(1)
+		return
 	print("VS-1: instanciando escenario...")
 	var scene := packed.instantiate()
 	root.add_child(scene)
 	print("VS-1: verificando componentes...")
-	assert(scene.get_node_or_null("Camera3D") != null, "Falta cámara 3D")
-	assert(scene.get_child_count() >= 8, "El escenario no generó sus capas")
-	assert(scene.camera != null, "La referencia de cámara no fue creada")
-	assert(scene.camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "La cámara no es ortográfica")
-	assert(scene.terrain_mesh != null and scene.terrain_mesh.mesh != null, "Falta terreno")
+	if scene.get_node_or_null("Camera3D") == null:
+		push_error("Falta cámara 3D; revisar el script de la escena")
+		scene.queue_free()
+		quit(1)
+		return
+	if scene.get_child_count() < 8:
+		push_error("El escenario no generó todas sus capas")
+		scene.queue_free()
+		quit(1)
+		return
+	if scene.camera == null or scene.camera.projection != Camera3D.PROJECTION_ORTHOGONAL:
+		push_error("La cámara no fue creada correctamente en modo ortográfico")
+		scene.queue_free()
+		quit(1)
+		return
+	if scene.terrain_mesh == null or scene.terrain_mesh.mesh == null:
+		push_error("Falta la malla del terreno")
+		scene.queue_free()
+		quit(1)
+		return
 	print("VS-1 PASS: escena 3D, terreno, capas y cámara creados.")
 	scene.queue_free()
 	quit()
