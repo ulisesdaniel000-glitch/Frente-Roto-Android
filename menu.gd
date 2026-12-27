@@ -148,6 +148,7 @@ func _show_main() -> void:
 	_clear_page("LA LÍNEA NO DEBE CAER.", "Dirigí tus escuadrones. Tomá el sector central. Sobreviví al contraataque.")
 	_add_spacer(8)
 	_add_action("NUEVA PARTIDA", "Comenzar una campaña desde el principio.", _show_campaign, true)
+	_add_action("RECONOCIMIENTO 3D  /  PRUEBA VISUAL", "Explorar el nuevo terreno 3D. Prototipo visual; todavía sin combate.", _launch_3d_preview)
 	_add_action("CONTINUAR", "Todavía no hay una partida guardada.", _continue_game, false, true)
 	_add_action("AJUSTES", "Audio y opciones de juego.", _show_settings)
 	_add_action("CRÉDITOS", "Información del proyecto.", _show_credits)
@@ -241,6 +242,9 @@ func _continue_game() -> void:
 
 func _launch_game() -> void:
 	get_tree().change_scene_to_file(GAME_SCENE)
+
+func _launch_3d_preview() -> void:
+	get_tree().change_scene_to_file("res://battlefield_3d.tscn")
 
 func _add_section(value: String) -> void:
 	content.add_child(_label(value, 10, ACCENT, true))
