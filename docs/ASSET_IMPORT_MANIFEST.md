@@ -28,3 +28,8 @@ resultados quedan registrados en assets/external/ASSET_MANIFEST.json.
 La descarga/validación estructural no certifica calidad visual, importación en
 Godot 4.3 ni FPS, memoria o temperatura Android. Eso requiere pruebas posteriores.
 Todo el trabajo queda en development/vertical-slice-3d; main no se modifica.
+
+
+## Prueba automatizada añadida
+
+El workflow Android ejecuta tests/asset_import_test.gd tras la importación del proyecto: carga los cuatro GLB y las cuatro texturas descargadas con Godot 4.3 headless.
