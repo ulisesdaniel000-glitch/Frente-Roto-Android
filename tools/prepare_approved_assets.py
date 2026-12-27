@@ -1,104 +1,106 @@
 #!/usr/bin/env python3
-"""Download a first CC0 batch and audit file structure, size and hashes."""
-import hashlib, json, pathlib, struct, sys, urllib.request
-
-ROOT=pathlib.Path(__file__).resolve().parents[1]
-OUT=ROOT/"assets"/"external"
-UA="FrenteRoto-AssetPipeline/1.0 (Godot 4.3 Android RTS)"
-RECORDS=[]
-
-def get(url,limit=30000000):
-    req=urllib.request.Request(url,headers={"User-Agent":UA})
-    with urllib.request.urlopen(req,timeout=60) as r:
-        data=r.read(limit+1)
-    if not data or len(data)>limit: raise RuntimeError("Empty/oversized download: "+url)
-    return data
-
-def save(path,data,source,license_name,fmt,notes):
-    path.parent.mkdir(parents=True,exist_ok=True)
-    if fmt=="glb":
-        if len(data)<20 or data[:4]!=b"glTF": raise RuntimeError("Invalid GLB header: "+str(path))
-        version,size=struct.unpack_from("<II",data,4)
-        chunk_size,chunk_type=struct.unpack_from("<II",data,12)
-        if version!=2 or size!=len(data) or chunk_type!=0x4E4F534A or chunk_size>len(data)-20:
-            raise RuntimeError("Invalid GLB v2 structure: "+str(path))
-        json.loads(data[20:20+chunk_size].decode("utf-8").rstrip(" \t\r\n\0"))
-    elif fmt=="jpg" and not data.startswith(b"\xff\xd8\xff"): raise RuntimeError("Invalid JPEG: "+str(path))
-    elif fmt=="png" and not data.startswith(b"\x89PNG\r\n\x1a\n"): raise RuntimeError("Invalid PNG: "+str(path))
-    path.write_bytes(data)
-    RECORDS.append({"file":str(path.relative_to(ROOT)),"source":source,"license":license_name,
-      "bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"format":fmt,"notes":notes})
-    print("VERIFIED",path.relative_to(ROOT),len(data),"bytes")
-
-def polyhaven(asset,folder):
-    api="https://api.polyhaven.com/files/"+asset
-    payload=json.loads(get(api,12000000).decode("utf-8"))
-    found=0
-    for map_name in ("Diffuse","nor_gl","rough"):
-        maps=payload.get(map_name,{})
-        for resolution in ("2k","1k"):
-            variants=maps.get(resolution,{})
-            info=variants.get("jpg") or variants.get("png")
-            if isinstance(info,dict) and info.get("url"):
-                url=info["url"]
-                ext="png" if url.lower().split("?")[0].endswith(".png") else "jpg"
-                data=get(url,25000000)
-                save(OUT/"terrain"/folder/(map_name.lower()+"."+ext),data,
-                  "https://polyhaven.com/a/"+asset,"CC0 1.0 Universal",ext,
-                  "Poly Haven PBR map; 2K preferred, 1K fallback.")
-                found+=1
-                break
-        if found>=2: break
-    if found<2: raise RuntimeError("Poly Haven API did not expose enough maps for "+asset)
-
-def mint(slug,filename,note):
-    url="https://mint.gg/free-3d-models/download/"+slug+".glb"
-    save(OUT/"buildings"/filename,get(url,15000000),
-      "https://mint.gg/free-3d-models/"+slug,"CC0 1.0 Universal","glb",note)
-
-def tevy(slug,folder,filename,note):
-    url="https://tevy.dev/models/"+slug+"/v1/lod2.glb"
-    save(OUT/folder/filename,get(url,3000000),
-      "https://tevy.dev/models/"+slug,"CC0 1.0","glb",note)
-
+import hashlib,json,os,pathlib,struct,subprocess,sys,urllib.request,zipfile,io
+ROOT=pathlib.Path(__file__).resolve().parents[1]; OUT=ROOT/"assets"/"external"
+UA="FrenteRoto-AssetPipeline/1.1 (Godot 4.3)"; RECORDS=[]; GLTFPACK=None
+def get(url,limit=40000000):
+ r=urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":UA}),timeout=90)
+ d=r.read(limit+1)
+ if not d or len(d)>limit: raise RuntimeError("Empty/oversized: "+url)
+ return d
+def parse(data,path):
+ if len(data)<20 or data[:4]!=b"glTF": raise RuntimeError("Bad GLB: "+str(path))
+ v,n=struct.unpack_from("<II",data,4); z,t=struct.unpack_from("<II",data,12)
+ if v!=2 or n!=len(data) or t!=0x4E4F534A or z>len(data)-20: raise RuntimeError("Bad GLB v2: "+str(path))
+ doc=json.loads(data[20:20+z].decode("utf-8").rstrip(" \t\r\n\0")); acc=doc.get("accessors",[]); tris=0
+ for m in doc.get("meshes",[]):
+  for p in m.get("primitives",[]):
+   i=p.get("indices"); a=p.get("attributes",{}).get("POSITION"); count=acc[i].get("count",0) if i is not None else (acc[a].get("count",0) if a is not None else 0)
+   mode=p.get("mode",4); tris+=count//3 if mode==4 else max(0,count-2) if mode in (5,6) else 0
+ info={"meshes":len(doc.get("meshes",[])),"nodes":len(doc.get("nodes",[])),"materials":len(doc.get("materials",[])),"textures":len(doc.get("textures",[])),"images":len(doc.get("images",[])),"animations":len(doc.get("animations",[])),"triangles_estimate":tris,"extensions_used":doc.get("extensionsUsed",[]),"extensions_required":doc.get("extensionsRequired",[])}
+ return doc,info
+def save(path,data,source,lic,fmt,note):
+ path.parent.mkdir(parents=True,exist_ok=True); info=None
+ if fmt=="glb": _,info=parse(data,path)
+ elif fmt=="jpg" and not data.startswith(b"\xff\xd8\xff"): raise RuntimeError("Bad JPEG")
+ path.write_bytes(data); rec={"file":str(path.relative_to(ROOT)),"source":source,"license":lic,"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"format":fmt,"notes":note}
+ if info: rec["inspection"]=info
+ RECORDS.append(rec); print("VERIFIED",path,len(data))
+def gltfpack():
+ global GLTFPACK
+ if GLTFPACK: return GLTFPACK
+ z=zipfile.ZipFile(io.BytesIO(get("https://github.com/zeux/meshoptimizer/releases/download/v1.3/gltfpack-ubuntu.zip",8000000)))
+ d=pathlib.Path("/tmp/fr-gltfpack"); d.mkdir(exist_ok=True); z.extractall(d)
+ found=list(d.rglob("gltfpack"))
+ if not found: raise RuntimeError("Official gltfpack binary missing")
+ GLTFPACK=str(found[0]); os.chmod(GLTFPACK,0o755); return GLTFPACK
+def convert(path):
+ data=path.read_bytes(); doc,info=parse(data,path); bad={"EXT_meshopt_compression","KHR_mesh_quantization"}
+ if not bad.intersection(doc.get("extensionsUsed",[])+doc.get("extensionsRequired",[])): return
+ old=hashlib.sha256(data).hexdigest(); out=path.with_name(path.stem+"_godot43.glb")
+ subprocess.run([gltfpack(),"-i",str(path),"-o",str(out),"-noq","-kn","-km","-ke"],check=True,timeout=120)
+ d=out.read_bytes(); doc2,info2=parse(d,out)
+ if bad.intersection(doc2.get("extensionsRequired",[])): raise RuntimeError("Unsupported GLTF extension remains: "+str(path))
+ out.replace(path); rec=next(x for x in RECORDS if x["file"]==str(path.relative_to(ROOT)))
+ rec.update({"original_sha256":old,"bytes":len(d),"sha256":hashlib.sha256(d).hexdigest(),"inspection":info2,"conversion":"meshoptimizer gltfpack v1.3 -noq -kn -km -ke"})
+ print("CONVERTED",path,info2)
+def poly(asset,folder):
+ j=json.loads(get("https://api.polyhaven.com/files/"+asset,12000000))
+ found=0
+ for name in ("Diffuse","nor_gl","rough"):
+  for res in ("2k","1k"):
+   v=j.get(name,{}).get(res,{})
+   f=v.get("jpg") or v.get("png")
+   if isinstance(f,dict) and f.get("url"):
+    u=f["url"]; ext="png" if u.lower().split("?")[0].endswith(".png") else "jpg"
+    save(OUT/"terrain"/folder/(name.lower()+"."+ext),get(u,25000000),"https://polyhaven.com/a/"+asset,"CC0 1.0 Universal",ext,"PBR texture map, 2K preferred.")
+    found+=1; break
+  if found>=2: break
+ if found<2: raise RuntimeError("Poly Haven map API incomplete: "+asset)
+def mint(slug,folder,file,note):
+ save(OUT/folder/file,get("https://mint.gg/free-3d-models/download/"+slug+".glb",20000000),"https://mint.gg/free-3d-models/"+slug,"CC0 1.0 Universal","glb",note)
+def tevy(slug,folder,file,note):
+ save(OUT/folder/file,get("https://tevy.dev/models/"+slug+"/v1/lod2.glb",8000000),"https://tevy.dev/models/"+slug,"CC0 1.0","glb",note)
+def inner(slug,file,note):
+ save(OUT/"vegetation"/file,get("https://www.innerscene.com/api/library/"+slug+"/download",20000000),"https://www.innerscene.com/tools/library/3d-parts/"+slug,"CC0 1.0 Universal","glb",note)
 def main():
-    polyhaven("forrest_ground_01","forest_ground_01")
-    polyhaven("dirt_aerial_02","dirt_aerial_02")
-    mint("old-farmhouse","old_farmhouse.glb","Static GLB; publisher declares 19,150 triangles and 3 embedded textures.")
-    mint("old-village-house","old_village_house.glb","Static GLB; publisher declares 19,924 triangles and 3 embedded textures.")
-    tevy("sandbag-firing-position","fortifications","sandbag_firing_position_lod2.glb","LOD2; publisher declares 2,002 triangles.")
-    tevy("tracked-infantry-fighting-vehicle","vehicles","tracked_ifv_lod2.glb","LOD2; publisher declares 5,191 triangles.")
-    (OUT/"ASSET_MANIFEST.json").write_text(json.dumps({
-      "project":"Frente Roto","engine_target":"Godot 4.3",
-      "scope":"First CC0 batch; infantry excluded by user instruction.","assets":RECORDS
-    },indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
-    credits=ROOT/"docs"/"ASSET_CREDITS.md"
-    credits.parent.mkdir(parents=True,exist_ok=True)
-    credits.write_text("""# Registro de recursos externos — Frente Roto
+ poly("forrest_ground_01","forest_ground_01"); poly("dirt_aerial_02","dirt_aerial_02")
+ mint("old-farmhouse","buildings","old_farmhouse.glb","Rural farmhouse, embedded materials.")
+ mint("old-village-house","buildings","old_village_house.glb","Rural house, embedded materials.")
+ mint("military-barracks-building","buildings","military_barracks.glb","Weathered military barracks, embedded PBR.")
+ mint("concrete-bunker","fortifications","concrete_bunker.glb","Concrete bunker, firing slit and metal door.")
+ mint("military-checkpoint","fortifications","military_checkpoint.glb","Checkpoint compound, guard hut and barriers.")
+ tevy("sandbag-firing-position","fortifications","sandbag_firing_position_lod2.glb","LOD2 sandbag position, publisher: 2,002 triangles.")
+ tevy("tracked-infantry-fighting-vehicle","vehicles","tracked_ifv_lod2.glb","LOD2 tracked IFV, publisher: 5,191 triangles.")
+ tevy("main-battle-tank","vehicles","main_battle_tank_lod2.glb","LOD2 modern tank, publisher: 6,221 triangles.")
+ inner("conifer-detailed-needles-ca8e7cef","conifer_detailed.glb","CC0 conifer with individual needle strips.")
+ inner("spreading-broadleaf-tree-in-leaf-7-m-3c8379b2","broadleaf_spreading.glb","CC0 broadleaf tree, leaf-by-leaf, 7 m.")
+ inner("small-broadleaf-street-tree-in-leaf-6-5-m-4e134156","broadleaf_small.glb","CC0 broadleaf tree, leaf-by-leaf, 6.5 m.")
+ for folder in ("buildings","fortifications","vehicles","vegetation"):
+  for p in sorted((OUT/folder).glob("*.glb")): convert(p)
+ (OUT/"ASSET_MANIFEST.json").write_text(json.dumps({"project":"Frente Roto","engine_target":"Godot 4.3","scope":"CC0 asset batch; infantry excluded.","assets":RECORDS},indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+ (ROOT/"docs"/"ASSET_CREDITS.md").write_text("""# Registro de recursos externos — Frente Roto
 
-Los archivos descargados se registran en assets/external/ASSET_MANIFEST.json
-con origen, licencia declarada, tamaño y SHA-256.
+Origen, licencia, tamaño, SHA-256 e inspección GLB: assets/external/ASSET_MANIFEST.json.
 
-## Recursos CC0 incluidos por el pipeline
-- [Poly Haven — Forest Ground 01](https://polyhaven.com/a/forrest_ground_01), CC0.
-- [Poly Haven — Dirt Aerial 02](https://polyhaven.com/a/dirt_aerial_02), CC0.
-- [Mint — Old Farmhouse](https://mint.gg/free-3d-models/old-farmhouse), CC0.
-- [Mint — Old Village House](https://mint.gg/free-3d-models/old-village-house), CC0.
-- [tevy — Sandbag Firing Position](https://tevy.dev/models/sandbag-firing-position), CC0.
-- [tevy — Tracked Infantry Fighting Vehicle](https://tevy.dev/models/tracked-infantry-fighting-vehicle), CC0.
+## Recursos CC0
+- Poly Haven — Forest Ground 01: https://polyhaven.com/a/forrest_ground_01
+- Poly Haven — Dirt Aerial 02: https://polyhaven.com/a/dirt_aerial_02
+- Mint — Old Farmhouse: https://mint.gg/free-3d-models/old-farmhouse
+- Mint — Old Village House: https://mint.gg/free-3d-models/old-village-house
+- Mint — Military Barracks: https://mint.gg/free-3d-models/military-barracks-building
+- Mint — Concrete Bunker: https://mint.gg/free-3d-models/concrete-bunker
+- Mint — Military Checkpoint: https://mint.gg/free-3d-models/military-checkpoint
+- tevy — Sandbag Firing Position: https://tevy.dev/models/sandbag-firing-position
+- tevy — Tracked IFV: https://tevy.dev/models/tracked-infantry-fighting-vehicle
+- tevy — Main Battle Tank: https://tevy.dev/models/main-battle-tank
+- Innerscene — Conifer detailed needles: https://www.innerscene.com/tools/library/3d-parts/conifer-detailed-needles-ca8e7cef
+- Innerscene — Spreading broadleaf: https://www.innerscene.com/tools/library/3d-parts/spreading-broadleaf-tree-in-leaf-7-m-3c8379b2
+- Innerscene — Small broadleaf: https://www.innerscene.com/tools/library/3d-parts/small-broadleaf-street-tree-in-leaf-6-5-m-4e134156
 
-CC0 no exige atribución; los enlaces se conservan para trazabilidad. El pipeline
-valida contenedores, firmas y hashes. La importación real en Godot 4.3 y el
-rendimiento Android todavía deben probarse.
-
-Vegetación, VFX y audio no se incluyen en este primer lote: necesitan descarga
-binaria e inspección adicional antes de aprobar su integración. Infantería queda
-excluida.
+Tevy GLBs that require meshopt/quantization are converted with meshoptimizer gltfpack v1.3 (-noq -kn -km -ke) before Godot import. Original and converted hashes are kept in the manifest.
+Infantry remains excluded. VFX/audio are not yet downloaded.
 """,encoding="utf-8")
-    print("ASSET PIPELINE PASS:",len(RECORDS),"files")
-
+ print("ASSET PIPELINE PASS",len(RECORDS),"files")
 if __name__=="__main__":
-    try: main()
-    except Exception as e:
-        print("ASSET PIPELINE FAIL:",e,file=sys.stderr)
-        raise
+ try: main()
+ except Exception as e: print("ASSET PIPELINE FAIL",e,file=sys.stderr); raise

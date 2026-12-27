@@ -1,35 +1,23 @@
 # Frente Roto — preparación de recursos
 
-## Alcance
-Aprobadas: terreno y texturas; bosques y vegetación; pueblos y edificios;
-trincheras y fortificaciones; tanques y vehículos; explosiones y humo;
-sonidos militares; interfaz táctica propia.
+## Alcance autorizado
+Terreno y texturas; bosques y vegetación; pueblos y edificios; trincheras y
+fortificaciones; tanques y vehículos; explosiones y humo; sonidos militares;
+interfaz táctica propia. Infantería permanece pendiente y excluida.
 
-Infantería permanece pendiente y excluida.
+## Descarga ampliada
+El pipeline descarga texturas PBR Poly Haven; casas y edificios militares Mint;
+fortificaciones; tanques/vehículos tevy; y tres árboles CC0 de Innerscene.
+Cada GLB se inspecciona para registrar mallas, nodos, materiales, texturas,
+animaciones y triángulos estimados.
 
-## Primera descarga
-El workflow de preparación descarga y valida un primer lote CC0: texturas PBR
-Poly Haven; dos edificios rurales GLB de Mint; y modelos LOD2 de fortificación
-y vehículo de tevy.
+Los modelos que exigen EXT_meshopt_compression o KHR_mesh_quantization se
+convierten con gltfpack v1.3, desactivando cuantización y preservando nombres de
+nodos/materiales. Luego el workflow prueba la importación con Godot 4.3.
 
-La rutina valida estructura GLB, firmas de imágenes, tamaños y SHA-256. Los
-resultados quedan registrados en assets/external/ASSET_MANIFEST.json.
+VFX y audio siguen pendientes de descarga binaria y verificación. Interfaz se
+desarrollará de forma original. Infantería no se descarga ni integra.
 
-## Exclusiones deliberadas
-- Pine Tree 01 de Poly Haven: 17 millones de triángulos y 1,31 GB; no se incluye
-  sin una optimización específica.
-- Paquetes de 3DAssets.dev: aunque CC0, algunos son estáticos, sin texturas y
-  declarados como generados con IA; no se aceptan automáticamente como arte final.
-- VFX y audio: fichas y licencias localizadas, pero la descarga binaria exacta
-  aún debe verificarse.
-- No se descarga ni integra infantería.
-
-## Estado
-La descarga/validación estructural no certifica calidad visual, importación en
-Godot 4.3 ni FPS, memoria o temperatura Android. Eso requiere pruebas posteriores.
-Todo el trabajo queda en development/vertical-slice-3d; main no se modifica.
-
-
-## Prueba automatizada añadida
-
-El workflow Android ejecuta tests/asset_import_test.gd tras la importación del proyecto: carga los cuatro GLB y las cuatro texturas descargadas con Godot 4.3 headless.
+La validación estructural y de importación no garantiza calidad visual ni FPS,
+memoria o temperatura en Android. Eso se evalúa después en una escena de prueba
+y en el teléfono.
