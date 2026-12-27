@@ -129,11 +129,11 @@ func _build_roads() -> void:
 	_ribbon(verge, 39.0, Color(0.47,0.41,0.28,0.55), 1.1)
 
 func _build_forests() -> void:
-	var tree_mesh := SphereMesh.new()
-	tree_mesh.radius = 7.0
-	tree_mesh.height = 17.0
+	var tree_mesh := CylinderMesh.new()
+	tree_mesh.top_radius = 0.35
+	tree_mesh.bottom_radius = 8.0
+	tree_mesh.height = 19.0
 	tree_mesh.radial_segments = 5
-	tree_mesh.rings = 3
 	var forest_mat := StandardMaterial3D.new()
 	forest_mat.albedo_color = Color(0.12,0.19,0.12)
 	forest_mat.roughness = 1.0
@@ -149,7 +149,7 @@ func _build_forests() -> void:
 		var centers := [Vector2(380,330),Vector2(520,970),Vector2(1020,1310),Vector2(1720,320),Vector2(2030,1390),Vector2(2180,650)]
 		var center: Vector2 = centers[cluster]
 		var p := center + Vector2(rng.randf_range(-190,190),rng.randf_range(-140,140))
-		var pos := Vector3(p.x, _height_at(p.x,p.y) + 7.0, p.y)
+		var pos := Vector3(p.x, _height_at(p.x,p.y) + 9.5, p.y)
 		var scale := rng.randf_range(0.75,1.45)
 		mm.set_instance_transform(placed, Transform3D(Basis().scaled(Vector3(scale,scale*rng.randf_range(0.8,1.3),scale)), pos))
 		placed += 1
