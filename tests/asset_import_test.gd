@@ -1,53 +1,48 @@
 extends SceneTree
 
 func _init() -> void:
-    call_deferred("_run")
+	call_deferred("_run")
 
 func _run() -> void:
-    var model_paths := [
-        "res://assets/external/buildings/old_farmhouse.glb",
-        "res://assets/external/buildings/old_village_house.glb",
-        "res://assets/external/buildings/military_barracks.glb",
-        "res://assets/external/fortifications/concrete_bunker.glb",
-        "res://assets/external/fortifications/military_checkpoint.glb",
-        "res://assets/external/fortifications/sandbag_firing_position_lod2.glb",
-        "res://assets/external/vehicles/tracked_ifv_lod2.glb",
-        "res://assets/external/vehicles/main_battle_tank_lod2.glb",
-        "res://assets/external/vegetation/conifer_detailed.glb",
-        "res://assets/external/vegetation/broadleaf_spreading.glb",
-        "res://assets/external/vegetation/broadleaf_small.glb"
-    ]
-    var texture_paths := [
-        "res://assets/external/terrain/forest_ground_01/diffuse.jpg",
-        "res://assets/external/terrain/forest_ground_01/nor_gl.jpg",
-        "res://assets/external/terrain/dirt_aerial_02/diffuse.jpg",
-        "res://assets/external/terrain/dirt_aerial_02/nor_gl.jpg"
-    ]
-    for path in model_paths:
-        print("ASSET IMPORT TEST: ", path)
-        var packed := load(path) as PackedScene
-        if packed == null:
-            push_error("Godot 4.3 could not import GLB: " + path)
-            quit(1)
-            return
-        var instance := packed.instantiate()
-        if instance == null:
-            push_error("Could not instantiate GLB: " + path)
-            quit(1)
-            return
-        var meshes := instance.find_children("*", "MeshInstance3D", true, false)
-        if meshes.is_empty():
-            push_error("GLB has no MeshInstance3D: " + path)
-            instance.free()
-            quit(1)
-            return
-        instance.free()
-    for path in texture_paths:
-        print("TEXTURE IMPORT TEST: ", path)
-        var texture := load(path) as Texture2D
-        if texture == null or texture.get_width() <= 0 or texture.get_height() <= 0:
-            push_error("Godot 4.3 could not import texture: " + path)
-            quit(1)
-            return
-    print("ASSET IMPORT PASS: 11 GLB models and 4 terrain maps loaded in Godot 4.3.")
-    quit()
+	var raw := FileAccess.get_file_as_string("res://assets/external/ASSET_MANIFEST.json")
+	var manifest = JSON.parse_string(raw)
+	if not manifest is Dictionary or not manifest.has("assets"):
+		push_error("Asset manifest missing or invalid.")
+		quit(1)
+		return
+	var model_count := 0
+	var texture_count := 0
+	var audio_count := 0
+	for asset in manifest.assets:
+		var path := "res://" + String(asset.file)
+		match String(asset.format):
+			"glb":
+				var packed := load(path) as PackedScene
+				if packed == null:
+					push_error("Godot 4.3 could not import GLB: " + path)
+					quit(1)
+					return
+				var instance := packed.instantiate()
+				if instance == null or instance.find_children("*","MeshInstance3D",true,false).is_empty():
+					push_error("GLB has no instantiable mesh: " + path)
+					if instance != null: instance.free()
+					quit(1)
+					return
+				instance.free()
+				model_count += 1
+			"jpg","png":
+				var texture := load(path) as Texture2D
+				if texture == null or texture.get_width() <= 0 or texture.get_height() <= 0:
+					push_error("Godot 4.3 could not import texture: " + path)
+					quit(1)
+					return
+				texture_count += 1
+			"ogg":
+				var stream := load(path) as AudioStream
+				if stream == null:
+					push_error("Godot 4.3 could not import OGG: " + path)
+					quit(1)
+					return
+				audio_count += 1
+	print("ASSET IMPORT PASS: models=%d textures=%d audio=%d in Godot 4.3." % [model_count,texture_count,audio_count])
+	quit()

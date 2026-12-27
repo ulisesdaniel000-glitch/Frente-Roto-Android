@@ -3,7 +3,11 @@ extends Node3D
 const MAP_SIZE := Vector2(2400.0, 1500.0)
 const GRID_X := 120
 const GRID_Z := 75
-const TREE_COUNT := 520
+const TREE_COUNT := 180
+const GRASS_DIFFUSE := preload("res://assets/external/terrain/leafy_grass/diffuse.jpg")
+const GRASS_NORMAL := preload("res://assets/external/terrain/leafy_grass/nor_gl.jpg")
+const TANK_SCENE := preload("res://assets/external/vehicles/main_battle_tank_lod2.glb")
+const IFV_SCENE := preload("res://assets/external/vehicles/tracked_ifv_lod2.glb")
 
 var camera: Camera3D
 var terrain_mesh: MeshInstance3D
@@ -22,14 +26,13 @@ func _ready() -> void:
 	noise.fractal_octaves = 3
 	_build_lighting()
 	_build_terrain()
-	_build_roads()
-	_build_forests()
-	_build_settlement()
-	_build_defenses()
+	var asset_layer := Node3D.new()
+	asset_layer.set_script(preload("res://battlefield_assets.gd"))
+	add_child(asset_layer)
+	asset_layer.call("build", self)
 	_build_simulation_bridge()
 	_build_camera()
 	_build_hud()
-
 func _build_lighting() -> void:
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
@@ -65,34 +68,33 @@ func _build_terrain() -> void:
 			var x1 := MAP_SIZE.x * float(x + 1) / GRID_X
 			var z0 := MAP_SIZE.y * float(z) / GRID_Z
 			var z1 := MAP_SIZE.y * float(z + 1) / GRID_Z
-			var p0 := Vector3(x0, _height_at(x0, z0), z0)
-			var p1 := Vector3(x1, _height_at(x1, z0), z0)
-			var p2 := Vector3(x0, _height_at(x0, z1), z1)
-			var p3 := Vector3(x1, _height_at(x1, z1), z1)
-			var n := noise.get_noise_2d((x0+x1)*0.5, (z0+z1)*0.5)
-			var field := sin((x0 + 360.0) * 0.003) * cos((z0 - 110.0) * 0.002)
-			var base := Color(0.25, 0.29, 0.19).lerp(Color(0.39, 0.36, 0.22), clampf(field * 0.5 + 0.5, 0.0, 1.0))
-			base = base.lightened(n * 0.12)
-			_add_triangle(st, p0, p2, p1, base)
-			_add_triangle(st, p1, p2, p3, base.darkened(0.025))
+			var p0 := Vector3(x0,_height_at(x0,z0),z0)
+			var p1 := Vector3(x1,_height_at(x1,z0),z0)
+			var p2 := Vector3(x0,_height_at(x0,z1),z1)
+			var p3 := Vector3(x1,_height_at(x1,z1),z1)
+			_add_triangle(st,p0,p2,p1,Color.WHITE)
+			_add_triangle(st,p1,p2,p3,Color.WHITE)
 	st.generate_normals()
 	terrain_mesh = MeshInstance3D.new()
 	terrain_mesh.mesh = st.commit()
 	var material := StandardMaterial3D.new()
+	material.albedo_texture = GRASS_DIFFUSE
+	material.normal_enabled = true
+	material.normal_texture = GRASS_NORMAL
 	material.vertex_color_use_as_albedo = true
-	material.roughness = 1.0
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.roughness = 0.96
 	terrain_mesh.material_override = material
 	add_child(terrain_mesh)
-
 func _add_triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
+	st.set_uv(Vector2(a.x*0.02,a.z*0.02))
 	st.set_color(color)
 	st.add_vertex(a)
+	st.set_uv(Vector2(b.x*0.02,b.z*0.02))
 	st.set_color(color)
 	st.add_vertex(b)
+	st.set_uv(Vector2(c.x*0.02,c.z*0.02))
 	st.set_color(color)
 	st.add_vertex(c)
-
 func _ribbon(points: PackedVector3Array, width: float, color: Color, y_offset: float = 1.2) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -253,56 +255,43 @@ func _add_unit_part(parent: Node3D, mesh: Mesh, material: Material, offset: Vect
 
 func _create_unit_visual(soldier) -> Dictionary:
 	var root := Node3D.new()
-	root.name = "Unit_%d_%d" % [soldier.team, soldier.squad]
+	root.name = "Unit_%d_%d" % [soldier.team,soldier.squad]
 	add_child(root)
-	var team_color := Color(0.22, 0.48, 0.68) if soldier.team == 0 else Color(0.66, 0.25, 0.20)
+	var team_color := Color(0.22,0.48,0.68) if soldier.team == 0 else Color(0.78,0.25,0.20)
 	var dark_color := team_color.darkened(0.48)
 	var body_material := _unit_material(team_color)
 	var dark_material := _unit_material(dark_color)
-	var detail_material := _unit_material(Color(0.20, 0.22, 0.18))
+	var detail_material := _unit_material(Color(0.20,0.22,0.18))
 	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = 1.05 if soldier.veh else 0.72
-	ring_mesh.outer_radius = 1.18 if soldier.veh else 0.82
-	var ring := _add_unit_part(root, ring_mesh, _unit_material(Color(0.82, 0.88, 0.58)), Vector3(0, 0.12, 0))
+	ring_mesh.inner_radius = 4.0 if soldier.veh else 0.72
+	ring_mesh.outer_radius = 4.35 if soldier.veh else 0.82
+	var ring := _add_unit_part(root,ring_mesh,_unit_material(team_color),Vector3(0,0.12,0))
 	ring.visible = false
 	if soldier.veh:
-		var hull := BoxMesh.new()
-		hull.size = Vector3(3.8, 1.25, 5.8)
-		_add_unit_part(root, hull, body_material, Vector3(0, 1.0, 0))
-		var track := BoxMesh.new()
-		track.size = Vector3(0.65, 0.85, 6.1)
-		_add_unit_part(root, track, dark_material, Vector3(-2.05, 0.75, 0))
-		_add_unit_part(root, track, dark_material, Vector3(2.05, 0.75, 0))
-		var turret := CylinderMesh.new()
-		turret.top_radius = 1.15
-		turret.bottom_radius = 1.25
-		turret.height = 0.8
-		turret.radial_segments = 8
-		_add_unit_part(root, turret, body_material, Vector3(0, 1.95, 0.15))
-		var barrel := BoxMesh.new()
-		barrel.size = Vector3(0.24, 0.24, 2.8)
-		_add_unit_part(root, barrel, detail_material, Vector3(0, 2.0, -1.8))
+		var vehicle_scene: PackedScene = TANK_SCENE if int(soldier.squad) % 2 == 0 else IFV_SCENE
+		var vehicle_model := vehicle_scene.instantiate() as Node3D
+		vehicle_model.scale = Vector3.ONE * 0.72
+		root.add_child(vehicle_model)
 	else:
 		var torso := CapsuleMesh.new()
 		torso.radius = 0.42
 		torso.height = 1.45
-		_add_unit_part(root, torso, body_material, Vector3(0, 1.05, 0))
+		_add_unit_part(root,torso,body_material,Vector3(0,1.05,0))
 		var head := SphereMesh.new()
 		head.radius = 0.31
 		head.height = 0.62
-		_add_unit_part(root, head, _unit_material(Color(0.49, 0.40, 0.30)), Vector3(0, 1.98, 0))
+		_add_unit_part(root,head,_unit_material(Color(0.49,0.40,0.30)),Vector3(0,1.98,0))
 		var helmet := SphereMesh.new()
 		helmet.radius = 0.34
 		helmet.height = 0.28
-		_add_unit_part(root, helmet, dark_material, Vector3(0, 2.18, 0))
+		_add_unit_part(root,helmet,dark_material,Vector3(0,2.18,0))
 		var pack := BoxMesh.new()
-		pack.size = Vector3(0.52, 0.72, 0.34)
-		_add_unit_part(root, pack, dark_material, Vector3(0, 1.12, 0.43))
+		pack.size = Vector3(0.52,0.72,0.34)
+		_add_unit_part(root,pack,dark_material,Vector3(0,1.12,0.43))
 		var rifle := BoxMesh.new()
-		rifle.size = Vector3(0.13, 0.13, 1.0)
-		_add_unit_part(root, rifle, detail_material, Vector3(0.28, 1.18, -0.38))
-	return {"root": root, "ring": ring}
-
+		rifle.size = Vector3(0.13,0.13,1.0)
+		_add_unit_part(root,rifle,detail_material,Vector3(0.28,1.18,-0.38))
+	return {"root":root,"ring":ring}
 func _sync_units() -> void:
 	if simulation == null:
 		return
