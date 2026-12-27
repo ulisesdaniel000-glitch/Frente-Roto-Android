@@ -74,3 +74,5 @@ func _run() -> void:
 # CI timeout uses TERM followed by KILL if the headless renderer stalls.
 
 # CI uses asset import validation separately from the lightweight scene smoke test.
+
+# Explicitly set the smoke-test flag through Object.set for dynamic script typing.
