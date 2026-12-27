@@ -68,3 +68,5 @@ func _run() -> void:
 	print("VS-2 PASS: simulación RTS conectada y unidades representadas en 3D.")
 	scene.queue_free()
 	quit()
+
+# The full asset set is imported separately; this scene test uses the lightweight smoke-test mode.
