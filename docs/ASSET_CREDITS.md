@@ -1,21 +1,20 @@
 # Registro de recursos externos — Frente Roto
 
-Este archivo registra candidatos investigados. Un candidato no se considera integrado hasta que el archivo descargado, su hash y su ubicación estén confirmados.
+Los archivos descargados se registran en assets/external/ASSET_MANIFEST.json
+con origen, licencia declarada, tamaño y SHA-256.
 
-| Recurso | Autor | Licencia | Uso previsto | Estado |
-|---|---|---|---|---|
-| [Dirt Aerial 02](https://polyhaven.com/a/dirt_aerial_02) | Rob Tuytel / Poly Haven | CC0 | Material de suelo aéreo, barro y caminos secundarios | Candidato; pendiente de descarga e integración |
-| [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) | Rob Tuytel / Poly Haven | CC0 | Variación de terreno y bordes rocosos | Candidato; pendiente de descarga e integración |
-| [Aerial Ground Rock](https://polyhaven.com/a/aerial_ground_rock) | Rob Tuytel / Poly Haven | CC0 | Superficie de tierra y piedra | Candidato; pendiente de descarga e integración |
-| [Low Poly T-72 Tank - Game Ready](https://sketchfab.com/3d-models/low-poly-t-72-tank-game-ready-8c9d0d6640a244e39082cd9fdf565cef) | Mr. The Rich | CC BY | Vehículo con torreta y cañón separados | Candidato; requiere descarga y atribución |
-| [Low Poly Abrams Free Model](https://sketchfab.com/3d-models/low-poly-abrams-free-model-ee925340fd0249bfac6f766c7eb81abd) | Lasha-Georgy Bajadze | CC BY | Tanque/vehículo blindado alternativo | Candidato; requiere descarga y atribución |
-| [Game Ready Low Poly Character Tactical](https://sketchfab.com/3d-models/game-ready-low-poly-character-tactical-342501b0c84843a3a418319c31ea26fa) | DanlyVostokpro | CC BY | Infantería riggeada | Candidato; requiere descarga y atribución |
+## Recursos CC0 incluidos por el pipeline
+- [Poly Haven — Forest Ground 01](https://polyhaven.com/a/forrest_ground_01), CC0.
+- [Poly Haven — Dirt Aerial 02](https://polyhaven.com/a/dirt_aerial_02), CC0.
+- [Mint — Old Farmhouse](https://mint.gg/free-3d-models/old-farmhouse), CC0.
+- [Mint — Old Village House](https://mint.gg/free-3d-models/old-village-house), CC0.
+- [tevy — Sandbag Firing Position](https://tevy.dev/models/sandbag-firing-position), CC0.
+- [tevy — Tracked Infantry Fighting Vehicle](https://tevy.dev/models/tracked-infantry-fighting-vehicle), CC0.
 
-## Reglas
+CC0 no exige atribución; los enlaces se conservan para trazabilidad. El pipeline
+valida contenedores, firmas y hashes. La importación real en Godot 4.3 y el
+rendimiento Android todavía deben probarse.
 
-- Poly Haven declara sus assets CC0, aptos para uso comercial y redistribución sin obligación de atribución.
-- Los modelos Sketchfab listados indican CC Attribution (CC BY): incluir autor, enlace y licencia en créditos.
-- Verificar licencia y condiciones del archivo exacto antes de incorporarlo.
-- No incluir recursos de procedencia/licencia ambigua.
-- Registrar resolución, formato, tamaño y SHA-256 de cada archivo integrado.
-- Preferir texturas 1K/2K y modelos optimizados para Android; no incluir mapas 4K/8K en el APK móvil salvo justificación medida.
+Vegetación, VFX y audio no se incluyen en este primer lote: necesitan descarga
+binaria e inspección adicional antes de aprobar su integración. Infantería queda
+excluida.

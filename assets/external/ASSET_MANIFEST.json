@@ -1,0 +1,79 @@
+{
+  "project": "Frente Roto",
+  "engine_target": "Godot 4.3",
+  "scope": "First CC0 batch; infantry excluded by user instruction.",
+  "assets": [
+    {
+      "file": "assets/external/terrain/forest_ground_01/diffuse.jpg",
+      "source": "https://polyhaven.com/a/forrest_ground_01",
+      "license": "CC0 1.0 Universal",
+      "bytes": 3077552,
+      "sha256": "e4d557ff61a0b42712a58e8a2e91c6010738977d4e172b7af47abd7d406ae735",
+      "format": "jpg",
+      "notes": "Poly Haven PBR map; 2K preferred, 1K fallback."
+    },
+    {
+      "file": "assets/external/terrain/forest_ground_01/nor_gl.jpg",
+      "source": "https://polyhaven.com/a/forrest_ground_01",
+      "license": "CC0 1.0 Universal",
+      "bytes": 5551101,
+      "sha256": "aa23fa930c6303490f842f7c016c19d838263e8e4538d42508a9332e3fd76b69",
+      "format": "jpg",
+      "notes": "Poly Haven PBR map; 2K preferred, 1K fallback."
+    },
+    {
+      "file": "assets/external/terrain/dirt_aerial_02/diffuse.jpg",
+      "source": "https://polyhaven.com/a/dirt_aerial_02",
+      "license": "CC0 1.0 Universal",
+      "bytes": 1723913,
+      "sha256": "f4c81ff69a62773dd6dbfe8f3116980a53d8e730e1731ea7992836115d8f56c6",
+      "format": "jpg",
+      "notes": "Poly Haven PBR map; 2K preferred, 1K fallback."
+    },
+    {
+      "file": "assets/external/terrain/dirt_aerial_02/nor_gl.jpg",
+      "source": "https://polyhaven.com/a/dirt_aerial_02",
+      "license": "CC0 1.0 Universal",
+      "bytes": 2567986,
+      "sha256": "a907cdca993c1e1a0ffbd528de84916d58feda891f283f599b9d7c68bc33c603",
+      "format": "jpg",
+      "notes": "Poly Haven PBR map; 2K preferred, 1K fallback."
+    },
+    {
+      "file": "assets/external/buildings/old_farmhouse.glb",
+      "source": "https://mint.gg/free-3d-models/old-farmhouse",
+      "license": "CC0 1.0 Universal",
+      "bytes": 3024892,
+      "sha256": "789b98b79c456ac76f1f5c986424768e583c390ba403c05a7b2bcd96c10f2fa3",
+      "format": "glb",
+      "notes": "Static GLB; publisher declares 19,150 triangles and 3 embedded textures."
+    },
+    {
+      "file": "assets/external/buildings/old_village_house.glb",
+      "source": "https://mint.gg/free-3d-models/old-village-house",
+      "license": "CC0 1.0 Universal",
+      "bytes": 3354732,
+      "sha256": "d48b60527a002fe146d12865464f6395d8f8cd09139672616acfb15fc7d96e07",
+      "format": "glb",
+      "notes": "Static GLB; publisher declares 19,924 triangles and 3 embedded textures."
+    },
+    {
+      "file": "assets/external/fortifications/sandbag_firing_position_lod2.glb",
+      "source": "https://tevy.dev/models/sandbag-firing-position",
+      "license": "CC0 1.0",
+      "bytes": 147640,
+      "sha256": "582de4617e8351f162f55423f750e56c60299803368970dc262a398bf1f33080",
+      "format": "glb",
+      "notes": "LOD2; publisher declares 2,002 triangles."
+    },
+    {
+      "file": "assets/external/vehicles/tracked_ifv_lod2.glb",
+      "source": "https://tevy.dev/models/tracked-infantry-fighting-vehicle",
+      "license": "CC0 1.0",
+      "bytes": 275220,
+      "sha256": "9ae9b63a42ae0e2fb8ecb86931a5b0d01c0df6fee2d965b880385586bfc467b5",
+      "format": "glb",
+      "notes": "LOD2; publisher declares 5,191 triangles."
+    }
+  ]
+}
