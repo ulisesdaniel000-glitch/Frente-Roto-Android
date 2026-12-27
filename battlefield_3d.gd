@@ -22,6 +22,9 @@ const AUDIO_WIND := preload("res://assets/external/audio/wind_cornfield.ogg")
 const AUDIO_COUNTRYSIDE := preload("res://assets/external/audio/countryside_ambience.ogg")
 const VFX2D_SCRIPT := preload("res://addons/vfx_2d/vfx_2d.gd")
 const UNIT_SELECTION_SCRIPT := preload("res://unit_selection.gd")
+const DECK_CONTROLLER_SCRIPT := preload("res://DeckController.gd")
+const CARD_DEPLOYER_SCRIPT := preload("res://CardDeployer3D.gd")
+const CARD_HAND_HUD_SCRIPT := preload("res://CardHandHUD.gd")
 
 class SelectionOverlay extends Control:
 	var selection_rect := Rect2()
@@ -133,6 +136,9 @@ var minimap: TacticalMinimap
 var selection_label: Label
 var pause_button: Button
 var command_mode := "move"
+var deck_controller: DeckController
+var card_deployer: CardDeployer3D
+var card_hand_hud: CardHandHUD
 var visual_sync_accumulator := 0.0
 var hud_refresh_accumulator := 0.0
 
@@ -154,6 +160,14 @@ func _ready() -> void:
 		_build_audio()
 	_build_simulation_bridge()
 	_build_camera()
+	deck_controller = DECK_CONTROLLER_SCRIPT.new()
+	deck_controller.name = "DeckController"
+	add_child(deck_controller)
+	deck_controller.configure(simulation)
+	card_deployer = CARD_DEPLOYER_SCRIPT.new()
+	card_deployer.name = "CardDeployer3D"
+	add_child(card_deployer)
+	card_deployer.configure(self, camera, simulation, deck_controller)
 	unit_selection = UNIT_SELECTION_SCRIPT.new()
 	unit_selection.configure(self)
 	_build_hud()
@@ -248,6 +262,8 @@ func _play_world_sound(stream: AudioStream, world_position: Vector2, volume_db: 
 	player.play()
 
 func _update_hud() -> void:
+	if card_hand_hud != null:
+		card_hand_hud.refresh()
 	if selection_label == null or simulation == null:
 		return
 	var selected_units := 0
@@ -677,6 +693,12 @@ func _build_hud() -> void:
 	cycle_button.pressed.connect(_cycle_nearby_units)
 	row.add_child(cycle_button)
 	layer.add_child(command_panel)
+	card_hand_hud = CARD_HAND_HUD_SCRIPT.new()
+	card_hand_hud.name = "CardHandHUD"
+	card_hand_hud.position = Vector2(18.0, viewport_size.y - 160.0)
+	card_hand_hud.size = Vector2(580.0, 88.0)
+	card_hand_hud.configure(deck_controller)
+	layer.add_child(card_hand_hud)
 	selection_overlay = SelectionOverlay.new()
 	selection_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	selection_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -733,7 +755,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				touch_origin = remaining
 				drag_active = true
 				touch_moved = true
-	elif event is InputEventScreenDrag and touch_points.has(event.index):
+		elif event is InputEventScreenDrag and touch_points.has(event.index):
+		if card_deployer != null:
+			card_deployer.update_preview(event.position)
 		var previous: Vector2 = touch_points[event.index]
 		touch_points[event.index] = event.position
 		if touch_points.size() >= 2:
@@ -774,6 +798,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _handle_tap(screen_position: Vector2) -> void:
 	if simulation == null:
+		return
+	if card_deployer != null and card_deployer.has_selected_card():
+		card_deployer.try_deploy(screen_position)
 		return
 	if unit_selection != null and unit_selection.select_at_screen(screen_position):
 		_sync_units()
