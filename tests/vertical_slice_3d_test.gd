@@ -12,6 +12,10 @@ func _run() -> void:
 		return
 	print("VS-1: instanciando escenario...")
 	var scene := packed.instantiate()
+	if scene.get_script() == null:
+		push_error("battlefield_3d.gd no se pudo cargar en la escena.")
+		quit(1)
+		return
 	scene.set("lightweight_test_mode", true)
 	root.add_child(scene)
 	print("VS-1: verificando componentes...")
