@@ -10,11 +10,7 @@ const BARRACKS := preload("res://assets/external/buildings/military_barracks.glb
 const BUNKER := preload("res://assets/external/fortifications/concrete_bunker.glb")
 const CHECKPOINT := preload("res://assets/external/fortifications/military_checkpoint.glb")
 const SANDBAGS := preload("res://assets/external/fortifications/sandbag_firing_position_lod2.glb")
-const TREES := [
-	preload("res://assets/external/vegetation/conifer_detailed.glb"),
-	preload("res://assets/external/vegetation/broadleaf_spreading.glb"),
-	preload("res://assets/external/vegetation/broadleaf_small.glb")
-]
+const BattlefieldLayout := preload("res://battlefield_layout.gd")
 var battlefield: Variant
 
 func build(owner: Variant) -> void:
@@ -22,6 +18,7 @@ func build(owner: Variant) -> void:
 	_build_forest_floor()
 	_build_roads()
 	_build_forests()
+	_build_cover_props()
 	_build_settlement()
 	_build_defenses()
 
@@ -45,18 +42,32 @@ func _add_triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, uv_scale
 	st.set_uv(Vector2(c.x*uv_scale,c.z*uv_scale))
 	st.add_vertex(c)
 
+func _add_triangle_up(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, uv_scale: float) -> void:
+	if (b-a).cross(c-a).y < 0.0:
+		var swap := b
+		b = c
+		c = swap
+	_add_triangle(st,a,b,c,uv_scale)
+
 func _ribbon(points: PackedVector3Array, width: float, y_offset: float, material: Material, uv_scale: float) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(points.size()-1):
-		var a := points[i]
-		var b := points[i+1]
-		var direction := Vector2(b.x-a.x,b.z-a.z).normalized()
-		var side := Vector3(-direction.y,0,direction.x)*width*0.5
-		a.y = _height(a.x,a.z)+y_offset
-		b.y = _height(b.x,b.z)+y_offset
-		_add_triangle(st,a-side,a+side,b-side,uv_scale)
-		_add_triangle(st,b-side,a+side,b+side,uv_scale)
+		var start := points[i]
+		var finish := points[i+1]
+		var direction := Vector2(finish.x-start.x,finish.z-start.z).normalized()
+		if direction.length_squared() < 0.0001:
+			continue
+		var side := Vector3(-direction.y,0.0,direction.x)*width*0.5
+		var previous := start
+		previous.y = _height(previous.x,previous.z)+y_offset
+		for subdivision in range(1,21):
+			var t := float(subdivision)/20.0
+			var current := start.lerp(finish,t)
+			current.y = _height(current.x,current.z)+y_offset
+			_add_triangle_up(st,previous-side,previous+side,current-side,uv_scale)
+			_add_triangle_up(st,current-side,previous+side,current+side,uv_scale)
+			previous = current
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -101,39 +112,96 @@ func _build_forest_floor() -> void:
 		patch.material_override = mat
 		add_child(patch)
 
-func _tree_data(scene: PackedScene) -> Dictionary:
-	var root := scene.instantiate() as Node3D
-	if root == null: return {}
-	var meshes := root.find_children("*","MeshInstance3D",true,false)
-	if meshes.is_empty():
-		root.free()
-		return {}
-	var mi := meshes[0] as MeshInstance3D
-	var data := {"mesh":mi.mesh,"transform":mi.transform}
-	root.free()
-	return data
-
 func _build_forests() -> void:
+	# Los GLB disponibles son planos diminutos; se sustituyen por copas low-poly.
+	# MultiMesh mantiene el coste de dibujo bajo en Android.
 	var centers := [Vector2(380,330),Vector2(520,970),Vector2(1020,1310),Vector2(1720,320),Vector2(2030,1390),Vector2(2180,650)]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 911
-	for scene in TREES:
-		var data := _tree_data(scene)
-		if data.is_empty(): continue
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = data["mesh"] as Mesh
-		mm.instance_count = 40
-		var local_transform: Transform3D = data["transform"]
-		for i in range(40):
-			var center: Vector2 = centers[rng.randi_range(0,centers.size()-1)]
-			var p := center+Vector2(rng.randf_range(-155,155),rng.randf_range(-115,115))
-			var scale_factor := rng.randf_range(0.82,1.18)
-			var basis := Basis().rotated(Vector3.UP,rng.randf_range(0,TAU)).scaled(Vector3.ONE*scale_factor)
-			mm.set_instance_transform(i,Transform3D(basis,Vector3(p.x,_height(p.x,p.y),p.y))*local_transform)
-		var forest := MultiMeshInstance3D.new()
-		forest.multimesh = mm
-		add_child(forest)
+	var trunk_transforms: Array[Transform3D] = []
+	var conifer_transforms: Array[Transform3D] = []
+	var broadleaf_transforms: Array[Transform3D] = []
+	for i in range(180):
+		var center: Vector2 = centers[rng.randi_range(0,centers.size()-1)]
+		var p := center+Vector2(rng.randf_range(-155.0,155.0),rng.randf_range(-115.0,115.0))
+		var scale_factor := rng.randf_range(0.82,1.18)
+		var ground := _height(p.x,p.y)
+		var yaw := rng.randf_range(0.0,TAU)
+		var trunk_basis := Basis().rotated(Vector3.UP,yaw).scaled(Vector3(scale_factor,scale_factor,scale_factor))
+		trunk_transforms.append(Transform3D(trunk_basis,Vector3(p.x,ground+5.0*scale_factor,p.y)))
+		if rng.randf() < 0.42:
+			var basis := Basis().rotated(Vector3.UP,yaw).scaled(Vector3(scale_factor,scale_factor,scale_factor))
+			conifer_transforms.append(Transform3D(basis,Vector3(p.x,ground+18.0*scale_factor,p.y)))
+		else:
+			var basis := Basis().rotated(Vector3.UP,yaw).scaled(Vector3(12.0*scale_factor,10.0*scale_factor,12.0*scale_factor))
+			broadleaf_transforms.append(Transform3D(basis,Vector3(p.x,ground+15.0*scale_factor,p.y)))
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.8
+	trunk_mesh.bottom_radius = 1.7
+	trunk_mesh.height = 10.0
+	trunk_mesh.radial_segments = 6
+	var trunk_mat := StandardMaterial3D.new()
+	trunk_mat.albedo_color = Color(0.22,0.16,0.10)
+	trunk_mat.roughness = 1.0
+	_add_multimesh(trunk_mesh,trunk_mat,trunk_transforms,"TreeTrunks")
+	var conifer_mesh := CylinderMesh.new()
+	conifer_mesh.top_radius = 0.15
+	conifer_mesh.bottom_radius = 10.0
+	conifer_mesh.height = 24.0
+	conifer_mesh.radial_segments = 7
+	var conifer_mat := StandardMaterial3D.new()
+	conifer_mat.albedo_color = Color(0.10,0.19,0.12)
+	conifer_mat.roughness = 1.0
+	_add_multimesh(conifer_mesh,conifer_mat,conifer_transforms,"ConiferCanopies")
+	var broadleaf_mesh := SphereMesh.new()
+	broadleaf_mesh.radius = 1.0
+	broadleaf_mesh.height = 2.0
+	broadleaf_mesh.radial_segments = 7
+	broadleaf_mesh.rings = 4
+	var broadleaf_mat := StandardMaterial3D.new()
+	broadleaf_mat.albedo_color = Color(0.18,0.25,0.14)
+	broadleaf_mat.roughness = 1.0
+	_add_multimesh(broadleaf_mesh,broadleaf_mat,broadleaf_transforms,"BroadleafCanopies")
+
+func _add_multimesh(mesh: Mesh, material: Material, transforms: Array[Transform3D], node_name: String) -> void:
+	if transforms.is_empty():
+		return
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = mesh
+	multimesh.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		multimesh.set_instance_transform(i,transforms[i])
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.multimesh = multimesh
+	instance.material_override = material
+	add_child(instance)
+
+func _build_cover_props() -> void:
+	var positions: Array[Dictionary] = []
+	for center in BattlefieldLayout.house_centers():
+		for offset in [Vector2(-72,0),Vector2(72,0),Vector2(0,-52),Vector2(0,52)]:
+			positions.append({"pos":center+offset,"kind":1})
+	positions.append_array(BattlefieldLayout.random_cover_data())
+	var transforms: Array = [[],[],[]]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 334
+	for cover in positions:
+		var kind := clampi(int(cover.kind),0,2)
+		var p: Vector2 = cover.pos
+		var dimensions := [Vector3(18.0,4.0,7.0),Vector3(20.0,5.0,8.0),Vector3(16.0,7.0,9.0)][kind]
+		var scale_factor := rng.randf_range(0.88,1.12)
+		var basis := Basis().rotated(Vector3.UP,rng.randf_range(-PI,PI)).scaled(Vector3(scale_factor,scale_factor,scale_factor))
+		transforms[kind].append(Transform3D(basis,Vector3(p.x,_height(p.x,p.y)+dimensions.y*scale_factor*0.5,p.y)))
+	var colors := [Color(0.28,0.22,0.15),Color(0.55,0.48,0.34),Color(0.34,0.35,0.31)]
+	for kind in range(3):
+		var mesh := BoxMesh.new()
+		mesh.size = [Vector3(18,4,7),Vector3(20,5,8),Vector3(16,7,9)][kind]
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = colors[kind]
+		mat.roughness = 1.0
+		_add_multimesh(mesh,mat,transforms[kind],"CoverProps_%d" % kind)
 
 func _spawn_asset(scene: PackedScene, pos: Vector2, target_width: float, yaw: float = 0.0) -> void:
 	var instance := scene.instantiate() as Node3D
@@ -155,14 +223,11 @@ func _spawn_asset(scene: PackedScene, pos: Vector2, target_width: float, yaw: fl
 func _build_settlement() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 72
-	for i in range(10):
-		var p := Vector2(1480+rng.randf_range(-170,170),710+rng.randf_range(-150,150))
-		var scene: PackedScene = FARMHOUSE if rng.randf()<0.55 else VILLAGE_HOUSE
-		_spawn_asset(scene,p,rng.randf_range(18,34),rng.randf_range(-PI,PI))
-	for i in range(4):
-		var p := Vector2(1960+rng.randf_range(-100,100),1220+rng.randf_range(-90,90))
-		var scene: PackedScene = BARRACKS if i==0 else (FARMHOUSE if rng.randf()<0.5 else VILLAGE_HOUSE)
-		_spawn_asset(scene,p,rng.randf_range(20,34),rng.randf_range(-PI,PI))
+	var centers := BattlefieldLayout.house_centers()
+	for i in range(centers.size()):
+		var scene: PackedScene = FARMHOUSE if i%2==0 else VILLAGE_HOUSE
+		var width := rng.randf_range(68.0,86.0)
+		_spawn_asset(scene,centers[i],width,rng.randf_range(-PI,PI))
 
 func _build_defenses() -> void:
 	var dirt := _material(DIRT_DIFFUSE,DIRT_NORMAL)
