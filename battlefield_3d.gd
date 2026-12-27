@@ -224,8 +224,8 @@ func _build_camera() -> void:
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 1750.0
 	camera.position = Vector3(camera_target.x, 1450.0, camera_target.z + 1150.0)
-	camera.look_at(camera_target)
 	add_child(camera)
+	camera.look_at(camera_target)
 	camera.current = true
 
 func _build_hud() -> void:
