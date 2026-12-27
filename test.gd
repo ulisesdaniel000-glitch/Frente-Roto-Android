@@ -31,4 +31,16 @@ func _init():
 	for i in 100: g.explode(Vector2(-10000,-10000),0)
 	for i in 100: g.hurt(g.soldiers[0],0.0)
 	assert(g.booms.size()==64 and g.impacts.size()==64)
+	g.setup(32)
+	g.soldiers.clear()
+	var vehicle=g.Soldier.new(); vehicle.team=1; vehicle.veh=true; vehicle.hp=1000.0; vehicle.pos=Vector2(500,500); vehicle.face=Vector2.RIGHT
+	g.soldiers.append(vehicle)
+	g.hurt(vehicle,100.0,Vector2(700,500))
+	assert(is_equal_approx(vehicle.hp,965.0))
+	vehicle.hp=1000.0
+	g.hurt(vehicle,100.0,Vector2(500,700))
+	assert(is_equal_approx(vehicle.hp,935.0))
+	vehicle.hp=1000.0
+	g.hurt(vehicle,100.0,Vector2(300,500))
+	assert(is_equal_approx(vehicle.hp,900.0))
 	g.free(); quit()

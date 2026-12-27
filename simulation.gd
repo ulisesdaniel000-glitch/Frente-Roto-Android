@@ -7,6 +7,7 @@ const SPATIAL_COLS := 8
 const SPATIAL_ROWS := 5
 const MAX_EFFECTS := 64
 const BattlefieldLayout = preload("res://battlefield_layout.gd")
+const COMBAT_SYSTEM_SCRIPT = preload("res://combat_system.gd")
 
 class Soldier:
 	var team=0; var squad=0; var mg=false
@@ -18,6 +19,9 @@ class Soldier:
 	var face=Vector2.RIGHT; var walk=0.0; var flash=0.0; var fall=0.0; var hit=0.0
 	var path=PackedVector2Array(); var path_to=Vector2.INF
 	var patrol=[]; var leader=null
+	var armor_front := 0.35
+	var armor_side := 0.65
+	var armor_rear := 1.0
 	func active(): return not dead and not down
 
 var soldiers: Array = []
@@ -39,11 +43,15 @@ var wounded_by_team: Array = [[], []]
 var res: Array = [0.0, 0.0]
 var next_sq: Array = [0, 0]
 var frame := 0
+var combat_system: Variant
 
 func _ready() -> void:
 	setup()
 
 func setup(seed_value=7):
+	if combat_system == null:
+		combat_system = COMBAT_SYSTEM_SCRIPT.new()
+		combat_system.configure(self)
 	seed(seed_value)
 	init_spatial_grid()
 	soldiers.clear(); covers.clear(); shots.clear(); selected.clear(); houses.clear(); booms.clear(); impacts.clear()
@@ -166,9 +174,7 @@ func cover_spot(s,around,radius):
 	return best
 
 func cover_of(s,from):
-	for c in covers:
-		if c.pos.distance_to(s.pos)<36 and (from-c.pos).dot(s.pos-c.pos)<0: return c
-	return null
+	return combat_system.cover_of(s,from)
 
 func move(s,v,dt):
 	if s.path_to.distance_to(s.dest)>20:
@@ -180,30 +186,11 @@ func move(s,v,dt):
 	s.face=s.pos.direction_to(next); s.walk+=v*dt
 	s.pos=s.pos.move_toward(next,v*dt)
 
-func explode(p,team):
-	if booms.size()<MAX_EFFECTS: booms.append([p,0.6])
-	for o in soldiers:
-		if o.active() and o.pos.distance_to(p)<75:
-			if o.team!=team:
-				if o.veh: hurt(o,110.0)
-				else: hurt(o,30.0 if cover_of(o,p) else 60.0)
-			o.supp=100.0
-			if not o.veh and not o.hold: o.dest=cover_spot(o,o.pos,160.0)
-	for h in houses:
-		if h.hp>0 and h.rect.grow(20).has_point(p):
-			h.hp-=60
-			if h.hp<=0:
-				set_solid(h.rect,false)
-				covers.assign(covers.filter(func(c): return c.get("house")!=h))
+func explode(p,team,source_position: Vector2 = Vector2.INF):
+	combat_system.explode(p,team,source_position)
 
-func hurt(o,dmg):
-	o.hp-=dmg; o.morale-=12; o.hit=0.24
-	if impacts.size()<MAX_EFFECTS: impacts.append([o.pos,0.22,o.team])
-	if o.hp>0: return
-	o.hp=0.0; o.down=true; o.bleed=0.6 if o.veh else 20.0
-	if o.veh and booms.size()<MAX_EFFECTS: booms.append([o.pos,0.9])
-	for a in soldiers:
-		if a.team==o.team and a.pos.distance_to(o.pos)<150: a.morale-=15
+func hurt(o,dmg,source_position: Vector2 = Vector2.INF):
+	combat_system.hurt(o,dmg,source_position)
 
 func alive(t):
 	var count=0
@@ -277,29 +264,7 @@ func update_soldier(s,dt,retarget):
 		fire(s,s.target,moving)
 
 func fire(s,o,moving):
-	s.cd=(3.0 if s.veh else (0.18 if s.mg else 0.7))+randf()*0.2
-	s.flash=0.1
-	if not moving: s.face=s.pos.direction_to(o.pos)
-	shots.append([s.pos,o.pos,0.08,s.team])
-	if s.veh or (s.at and o.veh):
-		if s.at: s.reload=6.0
-		explode(o.pos+Vector2(randf_range(-30,30),randf_range(-30,30)),s.team)
-		return
-	s.ammo-=1
-	if s.ammo<=0: s.reload=5.0 if s.mg else (6.0 if s.at else 2.5)
-	o.supp=min(100.0,o.supp+(14 if s.mg else 8))
-	if o.veh: return
-	var chance=0.35+min(s.xp,10)*0.02
-	if moving: chance*=0.5
-	if s.supp>40: chance*=0.6
-	var c=cover_of(o,s.pos)
-	if c!=null:
-		chance*=[0.55,0.35,0.25][c.kind]
-		c.hp-=4
-		if c.hp<=0: covers.erase(c)
-	if randf()>chance: return
-	hurt(o,14.0 if s.mg else 22.0)
-	if o.down: s.xp+=1; s.target=null
+	combat_system.fire(s,o,moving)
 
 func commander(team):
 	# solo conoce a los enemigos que sus soldados ven (target)

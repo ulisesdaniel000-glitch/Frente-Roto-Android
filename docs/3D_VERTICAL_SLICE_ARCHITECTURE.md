@@ -36,7 +36,8 @@ menu.tscn
 - `battlefield_3d.gd`: composición del mundo, cámara, input táctil, HUD, minimapa y puente visual.
 - `unit_selection.gd`: selección por toque, selección múltiple mediante recuadro y ciclo entre escuadras.
 - `battlefield_assets.gd`: caminos, piso forestal, bosques MultiMesh, edificios, coberturas y defensas.
-- `simulation.gd`: IA, búsqueda espacial, navegación AStarGrid2D, movimiento, combate y economía.
+- `simulation.gd`: IA, búsqueda espacial, navegación AStarGrid2D, movimiento y economía.
+- `combat_system.gd`: resolución de disparos, cobertura, daño, explosiones y daño direccional de blindados.
 - `battlefield_layout.gd`: fuente determinista de posiciones del mapa.
 - `menu.gd`: navegación y ajustes persistentes.
 
@@ -45,6 +46,7 @@ menu.tscn
 - Carreteras, caminos, poblados, ruinas visuales, bosques MultiMesh y defensas.
 - Infantería representada con mallas 3D de bajo poligonaje.
 - Tanques e IFV mediante modelos GLB LOD2.
+- Daño de blindados diferenciado por impacto frontal, lateral y trasero.
 - Posiciones visuales sincronizadas con las entidades lógicas.
 - Cámara ortográfica aérea inclinada.
 - Paneo de un dedo y zoom/paneo con dos dedos.

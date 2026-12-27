@@ -9,7 +9,8 @@ Frente Roto es un RTS táctico para Android con campo de batalla, unidades, edif
 - `battlefield_3d.gd`: mundo, cámara, HUD táctico, minimapa y adaptadores visuales de unidades.
 - `unit_selection.gd`: selección por toque, recuadro múltiple y ciclo de escuadras.
 - `battlefield_assets.gd`: terreno complementario, caminos, vegetación MultiMesh, poblado y fortificaciones.
-- `simulation.gd`: IA, movimiento, órdenes, economía y combate lógico. No dibuja ni recibe entrada 2D.
+- `simulation.gd`: IA, movimiento, órdenes y economía. No dibuja ni recibe entrada 2D.
+- `combat_system.gd`: disparos, cobertura, daño, explosiones y multiplicadores de blindaje frontal/lateral/trasero.
 - `battlefield_layout.gd`: posiciones compartidas entre simulación y escenario.
 - El modelo táctico conserva coordenadas lógicas Vector2; la presentación del campo de batalla es exclusivamente 3D. El HUD y el minimapa son interfaces 2D superpuestas, no un modo de combate 2D.
 
