@@ -46,3 +46,5 @@ func _run() -> void:
 				audio_count += 1
 	print("ASSET IMPORT PASS: models=%d textures=%d audio=%d in Godot 4.3." % [model_count,texture_count,audio_count])
 	quit()
+
+# This test intentionally imports every licensed asset recorded in ASSET_MANIFEST.json.
