@@ -79,6 +79,8 @@ static func world(g):
 			g.draw_line(b[0]+direction*radius*0.55,b[0]+direction*(radius+14),Color(1.0,0.62,0.2,(1.0-age)*0.85),2)
 		g.draw_circle(b[0]+Vector2(-12,-22)*age,23+age*17,Color(0.18,0.19,0.17,b[1]*0.42))
 		g.draw_circle(b[0]+Vector2(17,-34)*age,18+age*13,Color(0.27,0.27,0.23,b[1]*0.3))
+	# Identidad táctica: sectores de control y etiquetas legibles sobre las escuadras.
+	tactical_overlay(g,t)
 	for hit in g.impacts:
 		var progress=1.0-hit[1]/0.22
 		var radius=6+progress*18
@@ -101,6 +103,42 @@ static func world(g):
 		if s.active() and (s.team==0 or s.seen):
 			g.draw_circle(m.position+s.pos/g.W*m.size,5 if s.veh else 3,g.COL[s.team])
 		if s.team==1 and g.frame%60==0: s.seen=false
+
+
+static func tactical_overlay(g,t):
+	# Zonas operativas translúcidas, dibujadas en coordenadas del mundo.
+	var friendly=PackedVector2Array([Vector2(760,570),Vector2(930,520),Vector2(1110,610),Vector2(1040,790),Vector2(830,820),Vector2(700,690)])
+	var hostile=PackedVector2Array([Vector2(1290,360),Vector2(1510,300),Vector2(1690,420),Vector2(1600,590),Vector2(1370,570),Vector2(1240,470)])
+	g.draw_colored_polygon(friendly,Color(0.12,0.62,0.83,0.105))
+	g.draw_polyline(friendly,true,Color(0.20,0.82,1.0,0.82),3.0)
+	g.draw_colored_polygon(hostile,Color(0.78,0.18,0.15,0.075))
+	g.draw_polyline(hostile,true,Color(0.95,0.30,0.24,0.72),3.0)
+	# Agrupar unidades por equipo y escuadra para no saturar el mapa.
+	var groups={}
+	for s in g.soldiers:
+		if s.dead: continue
+		if s.team==1 and not s.seen: continue
+		var k="%d:%d" % [s.team,s.squad]
+		if not groups.has(k): groups[k]={"team":s.team,"squad":s.squad,"pos":Vector2.ZERO,"count":0,"active":0}
+		groups[k].pos+=s.pos
+		groups[k].count+=1
+		if s.active(): groups[k].active+=1
+	var font=ThemeDB.fallback_font
+	for k in groups:
+		var item=groups[k]
+		if item.count<=0: continue
+		var center=item.pos/float(item.count)
+		var screen=t*center+Vector2(0,-38*g.zoom)
+		var team=int(item.team)
+		var label=("ALFA" if team==0 else "HOSTIL")+" %02d  ·  %d" % [int(item.squad)+1,int(item.active)]
+		var color=Color(0.26,0.78,0.98,0.96) if team==0 else Color(1.0,0.35,0.28,0.96)
+		var width=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x+18
+		var rect=Rect2(screen-Vector2(width*0.5,12),Vector2(width,24))
+		g.draw_set_transform_matrix(Transform2D.IDENTITY)
+		g.draw_rect(rect,Color(0.025,0.07,0.09,0.88) if team==0 else Color(0.12,0.035,0.035,0.9))
+		g.draw_rect(Rect2(rect.position,Vector2(3,rect.size.y)),color)
+		g.draw_string(font,rect.position+Vector2(9,17),label,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color(0.91,0.96,0.96))
+		g.draw_set_transform_matrix(t)
 
 static func prop(g,c):
 	var destination=Rect2(-50,-58,100,116) if c.kind==0 else Rect2(-55,-48,110,96)
