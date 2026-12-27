@@ -1,6 +1,6 @@
 extends RefCounted
 
-const GROUND = preload("res://assets/ground_tile.svg")
+const GROUND = preload("res://assets/battlefield_satellite.svg")
 const INFANTRY = preload("res://assets/infantry.svg")
 const TANK = preload("res://assets/tank.svg")
 const COVER_PROPS = preload("res://assets/cover_props.svg")
@@ -20,32 +20,10 @@ static func world(g):
 	var view=Rect2(Vector2.ZERO,g.get_viewport_rect().size).grow(150)
 	g.draw_set_transform_matrix(t)
 	g.draw_texture_rect(GROUND,Rect2(Vector2.ZERO,g.W),true)
-	for i in range(120):
-		var x=float((i*547+89)%2400); var y=float((i*311+47)%1500)
-		var r=14.0+float((i*29)%42)
-		oval(g,Vector2(x,y),Vector2(r*2,r*0.76),Color(0.24,0.31,0.19,0.18))
-	for r in [Rect2(0,715,2400,70),Rect2(1165,0,70,1500)]:
-		g.draw_rect(r.grow(14),Color(0.43,0.4,0.29))
-		g.draw_rect(r.grow(7),Color(0.55,0.49,0.34))
-		g.draw_rect(r,Color(0.2,0.23,0.22))
-		g.draw_rect(r.grow(-4),Color(0.25,0.27,0.26))
-	for x in range(20,2400,80):
-		rect(g,x,748,39,4,Color(0.83,0.78,0.53,0.85))
-		rect(g,x,754,39,1,Color(0.1,0.12,0.12,0.35))
-	for y in range(18,1500,80):
-		rect(g,1197,y,4,39,Color(0.83,0.78,0.53,0.85))
-	for i in range(32):
-		var x=float((i*227+117)%2400); var y=float((i*383+29)%1500)
-		oval(g,Vector2(x+7,y+3),Vector2(12+(i%5)*3,5+(i%3)*2),Color(0.12,0.15,0.15,0.48))
-		g.draw_arc(Vector2(x+8,y+2),5,PI,TAU,8,Color(0.63,0.59,0.44,0.38),1.2)
-	for p in [Vector2(20,550),Vector2(2180,550)]:
-		g.draw_rect(Rect2(p,Vector2(200,400)),Color(0.42,0.37,0.25))
-		g.draw_rect(Rect2(p+Vector2(8,8),Vector2(184,384)),Color(0.46,0.42,0.29))
-		for i in 14:
-			var x=p.x+14+(i*41)%170; var y=p.y+18+(i*67)%360
-			oval(g,Vector2(x+3,y+1.5),Vector2(7,3),Color(0.66,0.58,0.39,0.42))
-	oval(g,g.POINT,Vector2(356,56),Color(0.08,0.13,0.12,0.2))
-	g.draw_arc(g.POINT,150,0,TAU,64,Color(0.95,0.83,0.2,0.32),9)
+	if g.deployment_type>=0:
+		var zone=Rect2(0,0,g.W.x*0.42,g.W.y)
+		g.draw_rect(zone,Color(0.12,0.62,0.83,0.14),true)
+		g.draw_rect(Rect2(zone.end.x-5,0,5,g.W.y),Color(0.34,0.83,0.98,0.72),true)
 	g.draw_arc(g.POINT,150,0,TAU,64,Color(1.0,0.91,0.3),3)
 	var items=[]
 	for c in g.covers:
@@ -79,6 +57,8 @@ static func world(g):
 			g.draw_line(b[0]+direction*radius*0.55,b[0]+direction*(radius+14),Color(1.0,0.62,0.2,(1.0-age)*0.85),2)
 		g.draw_circle(b[0]+Vector2(-12,-22)*age,23+age*17,Color(0.18,0.19,0.17,b[1]*0.42))
 		g.draw_circle(b[0]+Vector2(17,-34)*age,18+age*13,Color(0.27,0.27,0.23,b[1]*0.3))
+	# Identidad táctica: sectores de control y etiquetas legibles sobre las escuadras.
+	tactical_overlay(g,t)
 	for hit in g.impacts:
 		var progress=1.0-hit[1]/0.22
 		var radius=6+progress*18
@@ -89,18 +69,64 @@ static func world(g):
 		g.draw_rect(g.box.abs(),Color(0.35,0.7,1.0,0.13),true)
 		g.draw_rect(g.box.abs(),Color(0.72,0.87,1.0,0.9),false,2)
 	var m=g.minimap()
-	g.draw_rect(m.grow(3),Color(0.66,0.69,0.51,0.85))
-	g.draw_rect(m,Color(0.035,0.055,0.045,0.92))
-	g.draw_rect(Rect2(m.position+Vector2(5,5),m.size-Vector2(10,10)),Color(0.16,0.21,0.15,0.55))
-	g.draw_rect(Rect2(m.position+Vector2(4,5),Vector2(m.size.x-8,2)),Color(0.75,0.78,0.58,0.55))
-	g.draw_rect(Rect2(m.position+Vector2(5,4),Vector2(2,m.size.y-8)),Color(0.75,0.78,0.58,0.4))
+	g.draw_rect(m.grow(4),Color(0.63,0.72,0.65,0.9))
+	g.draw_rect(m,Color(0.025,0.04,0.035,0.96))
+	g.draw_texture_rect(GROUND,m.grow(-3),false,Color(0.72,0.82,0.72,0.92))
+	g.draw_rect(m.grow(-3),Color(0.8,0.88,0.82,0.65),false,1.5)
 	for h in g.houses:
 		g.draw_rect(Rect2(m.position+h.rect.position/g.W*m.size,h.rect.size/g.W*m.size),Color(0.73,0.65,0.45))
 	g.draw_arc(m.position+g.POINT/g.W*m.size,12,0,TAU,24,Color(1.0,0.88,0.18),2)
+	# Ventana de cámara sobre el mapa táctico.
+	var inv=g.xform().affine_inverse()
+	var corners=PackedVector2Array([inv*Vector2.ZERO,inv*Vector2(g.get_viewport_rect().size.x,0),inv*g.get_viewport_rect().size,inv*Vector2(0,g.get_viewport_rect().size.y)])
+	var mini_corners=PackedVector2Array()
+	for p in corners: mini_corners.append(m.position+p/g.W*m.size)
+	mini_corners.append(mini_corners[0])
+	g.draw_polyline(mini_corners,Color(0.92,0.94,0.78,0.9),1.6)
 	for s in g.soldiers:
 		if s.active() and (s.team==0 or s.seen):
 			g.draw_circle(m.position+s.pos/g.W*m.size,5 if s.veh else 3,g.COL[s.team])
 		if s.team==1 and g.frame%60==0: s.seen=false
+
+
+static func tactical_overlay(g,t):
+	# Zonas operativas translúcidas, dibujadas en coordenadas del mundo.
+	var friendly=PackedVector2Array([Vector2(760,570),Vector2(930,520),Vector2(1110,610),Vector2(1040,790),Vector2(830,820),Vector2(700,690)])
+	var hostile=PackedVector2Array([Vector2(1290,360),Vector2(1510,300),Vector2(1690,420),Vector2(1600,590),Vector2(1370,570),Vector2(1240,470)])
+	g.draw_colored_polygon(friendly,Color(0.12,0.62,0.83,0.105))
+	var friendly_line=friendly.duplicate()
+	friendly_line.append(friendly[0])
+	g.draw_polyline(friendly_line,Color(0.20,0.82,1.0,0.82),3.0)
+	g.draw_colored_polygon(hostile,Color(0.78,0.18,0.15,0.075))
+	var hostile_line=hostile.duplicate()
+	hostile_line.append(hostile[0])
+	g.draw_polyline(hostile_line,Color(0.95,0.30,0.24,0.72),3.0)
+	# Agrupar unidades por equipo y escuadra para no saturar el mapa.
+	var groups={}
+	for s in g.soldiers:
+		if s.dead: continue
+		if s.team==1 and not s.seen: continue
+		var k="%d:%d" % [s.team,s.squad]
+		if not groups.has(k): groups[k]={"team":s.team,"squad":s.squad,"pos":Vector2.ZERO,"count":0,"active":0}
+		groups[k].pos+=s.pos
+		groups[k].count+=1
+		if s.active(): groups[k].active+=1
+	var font=ThemeDB.fallback_font
+	for k in groups:
+		var item=groups[k]
+		if item.count<=0: continue
+		var center=item.pos/float(item.count)
+		var screen=t*center+Vector2(0,-38*g.zoom)
+		var team=int(item.team)
+		var label=("ALFA" if team==0 else "HOSTIL")+" %02d  ·  %d" % [int(item.squad)+1,int(item.active)]
+		var color=Color(0.26,0.78,0.98,0.96) if team==0 else Color(1.0,0.35,0.28,0.96)
+		var width=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x+18
+		var rect=Rect2(screen-Vector2(width*0.5,12),Vector2(width,24))
+		g.draw_set_transform_matrix(Transform2D.IDENTITY)
+		g.draw_rect(rect,Color(0.025,0.07,0.09,0.88) if team==0 else Color(0.12,0.035,0.035,0.9))
+		g.draw_rect(Rect2(rect.position,Vector2(3,rect.size.y)),color)
+		g.draw_string(font,rect.position+Vector2(9,17),label,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color(0.91,0.96,0.96))
+		g.draw_set_transform_matrix(t)
 
 static func prop(g,c):
 	var destination=Rect2(-50,-58,100,116) if c.kind==0 else Rect2(-55,-48,110,96)

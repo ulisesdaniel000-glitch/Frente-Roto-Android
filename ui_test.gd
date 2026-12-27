@@ -17,6 +17,19 @@ func run():
 	assert(house.get_size()==Vector2(180,148) and house.get_image().get_used_rect().has_area())
 	assert(ruins.get_size()==Vector2(180,148) and ruins.get_image().get_used_rect().has_area())
 	assert(g.buttons.size()==14)
+	assert(g.card_buttons.size()==3)
+	assert(g.buttons.has("+Fusil") and g.buttons.has("+MG") and g.buttons.has("+Tanque"))
+	g.setup(91)
+	g.res[0]=1000.0
+	var initial_force=g.alive(0)
+	g.press("+Fusil",g.buttons["+Fusil"])
+	assert(g.deployment_type==0)
+	assert(g.can_deploy_at(Vector2(500,750)))
+	assert(not g.can_deploy_at(Vector2(1500,750)))
+	assert(g.deploy_player(0,Vector2(500,750)))
+	assert(g.alive(0)==initial_force+5)
+	assert(g.res[0]==850.0)
+	assert(g.deployment_type==-1)
 	var viewport_size=g.get_viewport_rect().size
 	if viewport_size.x>0 and viewport_size.y>0:
 		assert(g.control_bar_height()<viewport_size.y*0.3)

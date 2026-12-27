@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs>
+ <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#58634b"/><stop offset="1" stop-color="#303d31"/></linearGradient>
+ <linearGradient id="road" x2="1" y2="1"><stop stop-color="#77715a"/><stop offset=".5" stop-color="#514f40"/><stop offset="1" stop-color="#77715a"/></linearGradient>
+ <radialGradient id="vignette"><stop offset=".25" stop-color="#101811" stop-opacity="0"/><stop offset="1" stop-color="#080e0b" stop-opacity=".82"/></radialGradient>
+ <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse"><path d="M80 0H0V80" fill="none" stroke="#c3c5a0" stroke-opacity=".09" stroke-width="1"/></pattern>
+ <g id="tree"><circle r="27" fill="#26382a"/><circle cx="-8" cy="-5" r="18" fill="#344b34"/><circle cx="9" cy="7" r="17" fill="#40543a"/><circle cx="-2" cy="1" r="8" fill="#596747" opacity=".5"/></g>
+ <g id="crater"><ellipse rx="35" ry="17" fill="#202a22"/><ellipse rx="25" ry="10" fill="#111a16"/><path d="M-29 0q20-22 51-2" fill="none" stroke="#a0926a" stroke-opacity=".38" stroke-width="3"/></g>
+</defs>
+<rect width="1600" height="900" fill="url(#ground)"/>
+<path d="M-80 680L430 470 930 510 1680 220" fill="none" stroke="#222b25" stroke-width="180" opacity=".45"/>
+<path d="M-80 650L430 440 930 480 1680 190" fill="none" stroke="url(#road)" stroke-width="145"/>
+<path d="M-80 650L430 440 930 480 1680 190" fill="none" stroke="#b7a77a" stroke-opacity=".23" stroke-width="3" stroke-dasharray="24 18"/>
+<path d="M1080 -60L1010 270 1110 540 1060 960" fill="none" stroke="#252e26" stroke-width="120" opacity=".35"/>
+<path d="M1080 -60L1010 270 1110 540 1060 960" fill="none" stroke="#5a5948" stroke-width="92"/>
+<path d="M1080 -60L1010 270 1110 540 1060 960" fill="none" stroke="#b4a77d" stroke-opacity=".22" stroke-width="2" stroke-dasharray="18 20"/>
+<rect width="1600" height="900" fill="url(#grid)"/>
+<!-- woodland belts -->
+<g opacity=".96">
+ <use href="#tree" x="115" y="110"/><use href="#tree" x="180" y="150"/><use href="#tree" x="245" y="94"/><use href="#tree" x="300" y="165"/><use href="#tree" x="365" y="115"/><use href="#tree" x="425" y="180"/>
+ <use href="#tree" x="1320" y="90"/><use href="#tree" x="1390" y="150"/><use href="#tree" x="1470" y="100"/><use href="#tree" x="1530" y="175"/>
+ <use href="#tree" x="180" y="780"/><use href="#tree" x="255" y="830"/><use href="#tree" x="330" y="770"/><use href="#tree" x="410" y="840"/>
+ <use href="#tree" x="1320" y="720"/><use href="#tree" x="1400" y="790"/><use href="#tree" x="1480" y="730"/><use href="#tree" x="1550" y="820"/>
+ <use href="#tree" x="690" y="95"/><use href="#tree" x="755" y="140"/><use href="#tree" x="820" y="80"/>
+ <use href="#tree" x="620" y="760"/><use href="#tree" x="690" y="820"/><use href="#tree" x="760" y="760"/>
+</g>
+<!-- trenches and defensive works -->
+<g fill="none" stroke-linecap="round">
+ <path d="M90 320l140-35 85 24 130-44 100 18 90-34" stroke="#202a22" stroke-width="19"/>
+ <path d="M90 315l140-35 85 24 130-44 100 18 90-34" stroke="#9b8e65" stroke-opacity=".5" stroke-width="3"/>
+ <path d="M1160 640l110-28 80 22 130-40" stroke="#202a22" stroke-width="18"/>
+ <path d="M1160 635l110-28 80 22 130-40" stroke="#9b8e65" stroke-opacity=".45" stroke-width="3"/>
+</g>
+<!-- ruined buildings -->
+<g transform="translate(520 245)"><rect x="-58" y="-39" width="116" height="78" fill="#4a493d" stroke="#b0a17a" stroke-opacity=".55" stroke-width="3"/><path d="M-58-39l48 23 24-23 44 39-20 39-96-4z" fill="#333a30"/><path d="M-22-15l25 10-8 24-24-7z" fill="#171f1a"/><path d="M25-38l-6 36 37 12" fill="none" stroke="#c0a87b" stroke-opacity=".4" stroke-width="4"/></g>
+<g transform="translate(1270 360)"><rect x="-46" y="-34" width="92" height="68" fill="#4d4a3e" stroke="#a89a70" stroke-opacity=".5" stroke-width="3"/><path d="M-46-34l32 18 22-18 38 27-16 41-76-8z" fill="#353b31"/><rect x="-13" y="-5" width="24" height="25" fill="#151e19"/></g>
+<!-- shell craters -->
+<use href="#crater" x="365" y="560"/><use href="#crater" x="750" y="335"/><use href="#crater" x="875" y="690"/><use href="#crater" x="1440" y="500"/><use href="#crater" x="610" y="820"/>
+<!-- front line and tactical sector -->
+<path d="M180 480Q440 370 690 465T1180 440T1510 330" fill="none" stroke="#d6c77d" stroke-width="3" stroke-dasharray="13 12" opacity=".8"/>
+<circle cx="820" cy="460" r="125" fill="#d3c26b" fill-opacity=".055" stroke="#d8c779" stroke-opacity=".65" stroke-width="2" stroke-dasharray="9 9"/>
+<circle cx="820" cy="460" r="7" fill="#e0d18a"/><path d="M820 425v70M785 460h70" stroke="#e0d18a" stroke-opacity=".75" stroke-width="2"/>
+<!-- friendly and hostile tactical markers -->
+<g stroke-width="3">
+ <path d="M260 420l18-30 18 30z" fill="#91b3a0" stroke="#c1d1bd"/><circle cx="296" cy="417" r="18" fill="#78917d" stroke="#c1d1bd"/>
+ <path d="M1190 510l19-19 19 19-19 19z" fill="#a77a63" stroke="#d0a28a"/><path d="M1370 270l19-19 19 19-19 19z" fill="#a77a63" stroke="#d0a28a"/>
+</g>
+<g fill="none" stroke="#c8c69b" stroke-opacity=".65" stroke-width="2"><path d="M278 420Q510 350 820 460"/><path d="M1210 510Q1010 530 820 460"/><path d="M1388 270Q1110 300 820 460"/></g>
+<!-- smoke columns -->
+<g fill="#b7b6a0" opacity=".12"><circle cx="1010" cy="170" r="36"/><circle cx="1040" cy="145" r="48"/><circle cx="1070" cy="178" r="34"/><circle cx="430" cy="700" r="30"/><circle cx="458" cy="675" r="43"/><circle cx="486" cy="710" r="28"/></g>
+<!-- edge darkening -->
+<rect width="1600" height="900" fill="url(#vignette)"/>
+</svg>

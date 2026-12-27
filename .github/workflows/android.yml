@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - "development/**"
   workflow_dispatch:
 
 permissions:
@@ -79,11 +80,12 @@ jobs:
         run: |
           "$GODOT" --headless --path . -s test.gd
           "$GODOT" --headless --path . -s ui_test.gd
+          "$GODOT" --headless --path . -s menu_test.gd
           "$GODOT" --headless --path . -s perf_test.gd
 
       - name: Build Android APK
         run: |
-          APK=build/FrenteRoto-v0.4-performance-android-arm64.apk
+          APK=build/FrenteRoto-v0.6-android-arm64.apk
           "$GODOT" --headless --path . --export-debug "Android" "$APK"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
@@ -95,6 +97,6 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Frente-Roto-v0.4-Performance-Android-arm64
-          path: build/FrenteRoto-v0.4-performance-android-arm64.apk
+          name: Frente-Roto-v0.6-Android-arm64
+          path: build/FrenteRoto-v0.6-android-arm64.apk
           if-no-files-found: error
