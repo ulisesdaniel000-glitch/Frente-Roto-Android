@@ -30,8 +30,8 @@ func _run() -> void:
 		scene.queue_free()
 		quit(1)
 		return
-	if scene.get_child_count() < 8:
-		push_error("El escenario no generó todas sus capas")
+	if scene.get_node_or_null("BattlefieldAssets") == null:
+		push_error("Falta la capa de recursos del campo de batalla")
 		scene.queue_free()
 		quit(1)
 		return

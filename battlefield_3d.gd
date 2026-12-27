@@ -28,11 +28,10 @@ func _ready() -> void:
 	_build_lighting()
 	_build_terrain()
 	var asset_layer := Node3D.new()
+	asset_layer.name = "BattlefieldAssets"
 	asset_layer.set_script(preload("res://battlefield_assets.gd"))
 	add_child(asset_layer)
-	if lightweight_test_mode:
-		asset_layer.call("build_test", self)
-	else:
+	if not lightweight_test_mode:
 		asset_layer.call("build", self)
 	_build_simulation_bridge()
 	_build_camera()
@@ -271,11 +270,20 @@ func _create_unit_visual(soldier) -> Dictionary:
 	ring_mesh.outer_radius = 4.35 if soldier.veh else 0.82
 	var ring := _add_unit_part(root,ring_mesh,_unit_material(team_color),Vector3(0,0.12,0))
 	ring.visible = false
-	if soldier.veh:
+	if soldier.veh and not lightweight_test_mode:
 		var vehicle_scene: PackedScene = TANK_SCENE if int(soldier.squad) % 2 == 0 else IFV_SCENE
 		var vehicle_model := vehicle_scene.instantiate() as Node3D
 		vehicle_model.scale = Vector3.ONE * 0.72
 		root.add_child(vehicle_model)
+	elif soldier.veh:
+		var hull := BoxMesh.new()
+		hull.size = Vector3(2.2,1.0,4.4)
+		_add_unit_part(root,hull,body_material,Vector3(0,0.9,0))
+		var turret := CylinderMesh.new()
+		turret.top_radius = 0.65
+		turret.bottom_radius = 0.8
+		turret.height = 0.55
+		_add_unit_part(root,turret,dark_material,Vector3(0,1.65,0))
 	else:
 		var torso := CapsuleMesh.new()
 		torso.radius = 0.42
