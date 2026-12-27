@@ -7,6 +7,7 @@ func run():
 	var menu = load("res://menu.tscn").instantiate()
 	root.add_child(menu)
 	await process_frame
+	assert(menu.GAME_SCENE == "res://battlefield_3d.tscn")
 	assert(menu.has_method("_show_main"))
 	assert(menu.has_method("_show_campaign"))
 	assert(menu.has_method("_show_briefing"))
