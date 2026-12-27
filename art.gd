@@ -77,7 +77,7 @@ static func world(g):
 	var corners=PackedVector2Array([inv*Vector2.ZERO,inv*Vector2(g.get_viewport_rect().size.x,0),inv*g.get_viewport_rect().size,inv*Vector2(0,g.get_viewport_rect().size.y)])
 	var mini_corners=PackedVector2Array()
 	for p in corners: mini_corners.append(m.position+p/g.W*m.size)
-	g.draw_polyline(mini_corners,true,Color(0.92,0.94,0.78,0.9),1.6)
+	mini_corners.append(mini_corners[0])\n\tg.draw_polyline(mini_corners,Color(0.92,0.94,0.78,0.9),1.6)
 	for s in g.soldiers:
 		if s.active() and (s.team==0 or s.seen):
 			g.draw_circle(m.position+s.pos/g.W*m.size,5 if s.veh else 3,g.COL[s.team])
