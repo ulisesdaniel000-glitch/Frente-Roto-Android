@@ -32,6 +32,9 @@ var info: Label
 var houses=[]; var booms=[]; var impacts=[]; var grid: AStarGrid2D
 var spatial_grid=[[],[]]; var wounded_by_team=[[],[]]
 var res=[0.0,0.0]; var next_sq=[0,0]; var mode="Mover"; var buttons={}
+var deployment_type=-1
+var deployment_message=""
+var card_buttons={}
 var box=Rect2(); var start=Vector2.ZERO; var frame=0; var hud_timer=0.0
 
 func _ready():
@@ -209,7 +212,9 @@ func _process(delta):
 	hud_timer-=delta
 	if info and hud_timer<=0.0:
 		hud_timer=0.2
-		info.text="FRENTE ROTO   •   AZUL %03d   ROJO %03d    |    FUERZA %d / %d    |    SUMINISTROS %d%s" % [score[0],score[1],alive(0),alive(1),res[0],"" if winner<0 else ("    ¡VICTORIA!" if winner==0 else "    DERROTA")]
+		var deploy_status = "  |  TOCÁ EL TERRENO PARA DESPLEGAR" if deployment_type >= 0 else ""
+		info.text="FRENTE ROTO   •   AZUL %03d   ROJO %03d    |    FUERZA %d / %d    |    SUMINISTROS %d%s%s" % [score[0],score[1],alive(0),alive(1),res[0],deploy_status,"" if winner<0 else ("    ¡VICTORIA!" if winner==0 else "    DERROTA")]
+		update_card_labels()
 	queue_redraw()
 
 func alive(t):
@@ -339,7 +344,7 @@ func build_ui():
 	layer.add_child(status)
 	info=Label.new()
 	var screen=get_viewport_rect().size
-	var row_height=clampf(screen.y*0.067,30.0,48.0)
+	var row_height=clampf(screen.y*0.067,30.0,44.0)
 	info.add_theme_font_size_override("font_size",clampi(int(screen.x/64.0),14,20))
 	info.add_theme_color_override("font_color",Color(0.91,0.91,0.78))
 	info.add_theme_color_override("font_shadow_color",Color(0,0,0,0.9))
@@ -350,37 +355,97 @@ func build_ui():
 	status.add_theme_constant_override("margin_right",14)
 	status.add_theme_constant_override("margin_top",8)
 	status.add_theme_constant_override("margin_bottom",8)
-	var bar=GridContainer.new(); bar.columns=7
+
 	var dock=PanelContainer.new()
 	dock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	dock.offset_top=-control_bar_height(); dock.offset_bottom=-5
-	dock.add_theme_stylebox_override("panel",panel_style(Color(0.035,0.05,0.045,0.9),Color(0.42,0.5,0.36,0.9),1,10))
+	dock.add_theme_stylebox_override("panel",panel_style(Color(0.025,0.04,0.035,0.96),Color(0.42,0.5,0.36,0.95),1,10))
 	layer.add_child(dock)
-	bar.add_theme_constant_override("h_separation",5)
-	bar.add_theme_constant_override("v_separation",5)
 	dock.add_theme_constant_override("margin_left",8)
 	dock.add_theme_constant_override("margin_right",8)
-	dock.add_theme_constant_override("margin_top",7)
-	dock.add_theme_constant_override("margin_bottom",7)
-	dock.add_child(bar)
-	for n in ["Todos","Ninguno","Caja","Mover","Atacar","Patrullar","Seguir","Defender","Replegar","+Fusil","+MG","+Tanque","Pausa","Reiniciar"]:
-		var b=Button.new(); b.text=n; b.focus_mode=Control.FOCUS_NONE
+	dock.add_theme_constant_override("margin_top",6)
+	dock.add_theme_constant_override("margin_bottom",6)
+	var content=VBoxContainer.new()
+	content.add_theme_constant_override("separation",5)
+	dock.add_child(content)
+
+	# Órdenes en una banda desplazable: despeja el espacio y evita botones diminutos.
+	var command_scroll=ScrollContainer.new()
+	command_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+	command_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	command_scroll.custom_minimum_size.y=row_height
+	content.add_child(command_scroll)
+	var commands=HBoxContainer.new()
+	commands.add_theme_constant_override("separation",5)
+	command_scroll.add_child(commands)
+	for n in ["Todos","Ninguno","Caja","Mover","Atacar","Patrullar","Seguir","Defender","Replegar","Pausa","Reiniciar"]:
+		var b=Button.new()
+		b.text=n; b.focus_mode=Control.FOCUS_NONE
+		b.custom_minimum_size=Vector2(78,row_height)
+		b.add_theme_font_size_override("font_size",clampi(int(screen.x/78.0),11,15))
+		style_button(b)
+		b.pressed.connect(press.bind(n,b))
+		commands.add_child(b); buttons[n]=b
+
+	# Cartas de despliegue: cada una identifica claramente unidad, función y coste.
+	var cards=HBoxContainer.new()
+	cards.add_theme_constant_override("separation",7)
+	cards.custom_minimum_size.y=clampf(screen.y*0.105,54.0,70.0)
+	content.add_child(cards)
+	var card_data=[
+		["+Fusil","FUSILEROS","5 SOLDADOS  •  150 SUM.",Art.INFANTRY],
+		["+MG","APOYO MG","5 SOLDADOS  •  150 SUM.",Art.INFANTRY],
+		["+Tanque","TANQUE","1 VEHÍCULO  •  350 SUM.",Art.TANK]
+	]
+	for item in card_data:
+		var b=Button.new()
+		b.text=item[1]+"\n"+item[2]
+		b.icon=item[3]
+		b.icon_max_width=38
+		b.expand_icon=true
+		b.alignment=HORIZONTAL_ALIGNMENT_CENTER
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.y=row_height
-		b.add_theme_font_size_override("font_size",clampi(int(screen.x/72.0),11,17))
-		b.add_theme_color_override("font_color",Color(0.88,0.9,0.82))
-		b.add_theme_color_override("font_hover_color",Color.WHITE)
-		b.add_theme_color_override("font_pressed_color",Color(0.08,0.12,0.08))
-		b.add_theme_stylebox_override("normal",panel_style(Color(0.12,0.16,0.13,0.96),Color(0.3,0.39,0.3),1,6))
-		b.add_theme_stylebox_override("hover",panel_style(Color(0.2,0.27,0.19,0.98),Color(0.67,0.73,0.46),2,6))
-		b.add_theme_stylebox_override("pressed",panel_style(Color(0.72,0.75,0.38,0.98),Color(0.9,0.89,0.62),2,6))
-		b.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
-		b.pressed.connect(press.bind(n,b)); bar.add_child(b); buttons[n]=b
+		b.custom_minimum_size=Vector2(0,clampf(screen.y*0.105,54.0,70.0))
+		b.add_theme_font_size_override("font_size",clampi(int(screen.x/74.0),11,15))
+		style_button(b)
+		b.add_theme_stylebox_override("normal",panel_style(Color(0.13,0.18,0.13,0.98),Color(0.48,0.57,0.36),1,8))
+		b.add_theme_stylebox_override("hover",panel_style(Color(0.22,0.30,0.19,0.99),Color(0.73,0.81,0.48),2,8))
+		b.add_theme_stylebox_override("pressed",panel_style(Color(0.35,0.43,0.23,1.0),Color(0.91,0.9,0.61),2,8))
+		b.pressed.connect(press.bind(item[0],b))
+		cards.add_child(b); buttons[item[0]]=b; card_buttons[item[0]]=b
 	update_mode_highlight()
+	update_card_labels()
+
+func style_button(b):
+	b.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	b.add_theme_color_override("font_color",Color(0.9,0.92,0.84))
+	b.add_theme_color_override("font_hover_color",Color.WHITE)
+	b.add_theme_color_override("font_pressed_color",Color(0.08,0.12,0.08))
+	b.add_theme_stylebox_override("normal",panel_style(Color(0.10,0.14,0.11,0.98),Color(0.3,0.39,0.3),1,6))
+	b.add_theme_stylebox_override("hover",panel_style(Color(0.2,0.27,0.19,0.98),Color(0.67,0.73,0.46),2,6))
+	b.add_theme_stylebox_override("pressed",panel_style(Color(0.72,0.75,0.38,0.98),Color(0.9,0.89,0.62),2,6))
+	b.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
 
 func update_mode_highlight():
 	for n in ["Mover","Atacar","Patrullar","Seguir","Caja"]:
 		if buttons.has(n): buttons[n].modulate=Color.YELLOW if n==mode else Color.WHITE
+	for n in card_buttons:
+		card_buttons[n].modulate=Color(1.0,0.92,0.58) if deployment_type==({"+Fusil":0,"+MG":1,"+Tanque":3}[n]) else Color.WHITE
+
+func update_card_labels():
+	if not is_instance_valid(info): return
+	var card_types={"+Fusil":0,"+MG":1,"+Tanque":3}
+	for key in card_types:
+		if not card_buttons.has(key): continue
+		var kind=int(card_types[key])
+		var cost=350 if kind==3 else 150
+		var amount=1 if kind==3 else 5
+		var title="FUSILEROS" if kind==0 else ("APOYO MG" if kind==1 else "TANQUE")
+		var detail=("1 VEHÍCULO" if kind==3 else "5 SOLDADOS")+"  •  "+str(cost)+" SUM."
+		card_buttons[key].text=title+"\n"+detail
+		card_buttons[key].disabled=res[0]<cost or alive(0)+amount>45
+		card_buttons[key].tooltip_text="Seleccionar para desplegar en tu zona. Coste: %d suministros." % cost
+	update_mode_highlight()
 
 func panel_style(background,border,border_width,radius):
 	var style=StyleBoxFlat.new()
@@ -395,8 +460,10 @@ func panel_style(background,border,border_width,radius):
 	return style
 
 func control_bar_height():
-	var row_height=clampf(get_viewport_rect().size.y*0.067,30.0,48.0)
-	return row_height*2+26
+	var screen=get_viewport_rect().size
+	var row_height=clampf(screen.y*0.067,30.0,44.0)
+	var card_height=clampf(screen.y*0.105,54.0,70.0)
+	return row_height+card_height+35
 
 func press(n,b):
 	match n:
@@ -409,13 +476,16 @@ func press(n,b):
 				order_one(s,s.pos if s.veh else cover_spot(s,s.pos,200.0)); s.hold=true
 		"Replegar":
 			for sq in selected: order(0,sq,Vector2(250,350+(sq%4)*260))
-		"+Fusil": buy(0,0)
-		"+MG": buy(0,1)
-		"+Tanque": buy(0,3)
+		"+Fusil": deployment_type=0 if deployment_type!=0 else -1
+		"+MG": deployment_type=1 if deployment_type!=1 else -1
+		"+Tanque": deployment_type=3 if deployment_type!=3 else -1
+		"Reiniciar":
+			deployment_type=-1
+			setup(randi())
 		"Pausa":
 			paused=not paused; b.text="Reanudar" if paused else "Pausa"
-		"Reiniciar": setup(randi())
 	update_mode_highlight()
+	update_card_labels()
 
 func mine(only_selected=true):
 	return soldiers.filter(func(s): return s.team==0 and s.active() and (not only_selected or selected.has(s.squad)))
@@ -476,10 +546,40 @@ func _unhandled_input(e):
 		clamp_cam()
 		touches[e.index]=e.position
 
+func can_deploy_at(p):
+	if p.x<55.0 or p.x>W.x*0.42 or p.y<65.0 or p.y>W.y-65.0: return false
+	for h in houses:
+		if h.hp>0 and h.rect.grow(28.0).has_point(p): return false
+	return true
+
+func deploy_player(kind,p):
+	var cost=350 if kind==3 else 150
+	var amount=1 if kind==3 else 5
+	if res[0]<cost:
+		deployment_message="SUMINISTROS INSUFICIENTES"
+		return false
+	if alive(0)+amount>45:
+		deployment_message="LIMITE DE FUERZAS ALCANZADO"
+		return false
+	if not can_deploy_at(p):
+		deployment_message="ZONA NO DISPONIBLE: DESPLEGÁ EN TU SECTOR AZUL"
+		return false
+	res[0]-=cost
+	var squad=spawn(0,kind,p)
+	selected.clear()
+	selected[squad]=true
+	deployment_type=-1
+	deployment_message="UNIDAD DESPLEGADA • ESCUADRA %02d" % (squad+1)
+	update_card_labels()
+	return true
+
 func tap(p):
 	if minimap().has_point(p):
 		cam=(p-minimap().position)/minimap().size*W; return
 	var w=xform().affine_inverse()*p
+	if deployment_type>=0:
+		deploy_player(deployment_type,w)
+		return
 	for s in mine(false):
 		if s.pos.distance_to(w)<30/zoom:
 			if mode=="Seguir" and not selected.has(s.squad):
