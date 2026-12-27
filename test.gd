@@ -1,6 +1,6 @@
 extends SceneTree
 func _init():
-	var g=load("res://main.gd").new()
+	var g=load("res://simulation.gd").new()
 	for seed_value in range(1,9):
 		g.setup(seed_value)
 		var t=0.0

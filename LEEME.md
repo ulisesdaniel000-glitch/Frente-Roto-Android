@@ -1,46 +1,49 @@
-# Frente Roto (v0.6 en desarrollo)
+# Frente Roto — versión 3D en desarrollo
 
-## Novedades de v0.6
-- Menú principal reorganizado como centro de mando.
-- Flujo de nueva partida, selección de campaña y briefing de misión.
-- Primera operación disponible: Sector Central. Las siguientes aparecen bloqueadas hasta su implementación.
-- Pantalla de ajustes con volumen general, sensibilidad de cámara (preferencia guardada) y ayuda inicial.
-- Los ajustes se guardan localmente en el dispositivo mediante ConfigFile.
-- La opción Continuar aparece deshabilitada hasta que exista un sistema real de guardado; no simula una partida guardada.
-- Se mantiene la escena de combate existente y el proyecto sigue compilando para Android ARM64.
-
-## Estado honesto del desarrollo
-La versión 0.6 mejora la estructura de navegación, pero todavía no es una campaña completa. La operación Sector Central sigue siendo el único mapa jugable. El guardado real, las misiones adicionales, los resultados y el menú de pausa completo están pendientes.
+## Dirección del proyecto
+Frente Roto es un RTS táctico para Android con campo de batalla, unidades, edificios, vegetación, caminos y fortificaciones representados en 3D. La antigua escena de combate 2D fue retirada.
 
 ## Arquitectura actual
-- `menu.tscn` / `menu.gd`: menú, navegación, briefing y ajustes persistentes.
-- `main.tscn` / `main.gd`: simulación, IA, órdenes, combate y HUD.
-- `art.gd`: renderizado 2D del campo de batalla.
-- `menu_test.gd`: prueba del flujo de navegación y ajustes.
-- No hay motor de física por unidad: movimiento, coberturas y combate usan consultas matemáticas y `AStarGrid2D`.
+- `menu.tscn` / `menu.gd`: menú principal, campaña, briefing y ajustes locales.
+- `main.tscn`: entrada única al combate 3D; instancia `battlefield_3d.tscn`.
+- `battlefield_3d.gd`: mundo, cámara, HUD táctico, minimapa y adaptadores visuales de unidades.
+- `battlefield_assets.gd`: terreno complementario, caminos, vegetación MultiMesh, poblado y fortificaciones.
+- `simulation.gd`: IA, movimiento, órdenes, economía y combate lógico. No dibuja ni recibe entrada 2D.
+- `battlefield_layout.gd`: posiciones compartidas entre simulación y escenario.
+- El modelo táctico conserva coordenadas lógicas Vector2; la presentación del campo de batalla es exclusivamente 3D. El HUD y el minimapa son interfaces 2D superpuestas, no un modo de combate 2D.
 
-## Próximas etapas
-1. Menú de pausa dentro de la batalla, reanudar, reiniciar y volver al menú.
-2. Guardado/carga real de estado de campaña y resultados de misión.
-3. Campaña basada en datos con mapas, objetivos y progresión distintos.
-4. Ajustes conectados a controles reales, audio y presentación.
-5. Mejoras tácticas, escenarios, animaciones y efectos.
-Cada etapa debe mantener pruebas de juego, rendimiento y exportación Android.
+## Estado del desarrollo
+- Escenario 3D integrado como escena principal.
+- Terreno procedural con normales orientadas hacia arriba.
+- Edificios, ruinas, vegetación, caminos, coberturas y fortificaciones 3D.
+- Infantería procedural y vehículos 3D conectados a entidades reales.
+- Cámara aérea inclinada con paneo táctil y zoom de dos dedos.
+- Selección por toque, órdenes básicas, pausa y minimapa.
+- Recursos externos con manifiesto de licencias y pruebas de importación.
+- Guardado, refuerzos avanzados, selección por recuadro, línea de visión completa, daño direccional y pool completo de efectos siguen pendientes.
 
-## Rendimiento
-- Consultas de proximidad por celdas espaciales.
-- IA escalonada entre cuadros.
-- HUD actualizado cinco veces por segundo.
-- Efectos visuales limitados.
-- El benchmark de CI no equivale a una medición de FPS en un teléfono.
+## Renderizado y Android
+- Godot 4.3.
+- Compatibility / OpenGL como perfil base de compatibilidad.
+- Compresión de texturas ETC2/ASTC habilitada.
+- Exportación Android ARM64.
+- La validación headless no sustituye la prueba visual, de FPS, memoria y temperatura en el teléfono real.
 
-## Controles
-- Toca un soldado o tanque azul para seleccionar su escuadrón.
-- Modos: Mover, Atacar, Patrullar, Seguir, Defender y Replegar.
-- +Fusil y +MG cuestan 150; +Tanque cuesta 350.
-- Arrastra para mover la cámara. Dos dedos para zoom y desplazamiento.
-- El minimapa permite cambiar de sector.
-- El 5.º soldado de cada escuadrón de fusileros es antitanque.
+## Controles actuales
+- Toque sobre una unidad aliada: seleccionar su escuadra.
+- Toque sobre terreno con escuadras seleccionadas: emitir orden según el modo activo.
+- Un dedo arrastrando: desplazar cámara.
+- Dos dedos: zoom y desplazamiento.
+- Botones HUD: Mover, Avanzar y Pausar.
 
 ## Pruebas
-El flujo de CI ejecuta `test.gd`, `ui_test.gd`, `menu_test.gd` y `perf_test.gd`, y exporta un APK Android ARM64.
+El flujo de CI ejecuta:
+- `test.gd`: lógica de simulación, IA, economía y límites.
+- `ui_test.gd`: escena 3D principal, cámara, unidades, HUD y entrada.
+- `menu_test.gd`: navegación y ajustes.
+- `perf_test.gd`: benchmark de simulación con 90 entidades.
+- `tests/vertical_slice_3d_test.gd`: terreno, normales, assets, vegetación, coberturas y puente de unidades.
+- `tests/asset_import_test.gd`: importación de modelos, texturas y audio.
+
+## Política de ramas
+La rama de desarrollo activa es `development/fix-3d-map-coherence`. Las ramas anteriores se conservan como historial y recuperación; no forman parte del juego ejecutable.

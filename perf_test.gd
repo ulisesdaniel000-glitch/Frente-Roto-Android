@@ -8,7 +8,7 @@ func _init():
 	run_test()
 
 func run_test():
-	var game=load("res://main.tscn").instantiate()
+	var game=load("res://simulation.gd").new()
 	root.add_child(game)
 	await process_frame
 	game.soldiers.clear()

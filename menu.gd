@@ -1,6 +1,6 @@
 extends Control
 
-const GAME_SCENE := "res://battlefield_3d.tscn"
+const GAME_SCENE := "res://main.tscn"
 const CONFIG_PATH := "user://frente_roto.cfg"
 const BG := Color(0.035, 0.047, 0.041, 1.0)
 const PANEL := Color(0.075, 0.091, 0.075, 0.97)
@@ -158,7 +158,7 @@ func _show_campaign() -> void:
 	_clear_page("SELECCIÓN DE CAMPAÑA", "Elegí un teatro de operaciones. Las demás campañas se incorporarán durante el desarrollo.")
 	_add_section("CAMPAÑA PRINCIPAL")
 	_add_action("01  •  SECTOR CENTRAL", "Disponible  |  Capturá y mantené la zona de contacto.", _show_briefing, true)
-	_add_action("02  •  LÍNEA DE SUMINISTROS", "Bloqueada  |  Próximamente.", func(): pass, false, true)
+	_add_action("02  •  LÍNEA DE SUMINISTROS", "Bloqueada  |  Próximamente.", Callable(self, "_show_campaign"), false, true)
 	_add_action("03  •  CONTRAOFENSIVA", "Bloqueada  |  Próximamente.", func(): pass, false, true)
 	_add_back()
 

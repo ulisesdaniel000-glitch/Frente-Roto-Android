@@ -1,34 +1,38 @@
 extends SceneTree
-func _init(): run()
-func run():
-	var g=load("res://main.tscn").instantiate()
-	root.add_child(g)
+
+func _init() -> void:
+	call_deferred("run")
+
+func run() -> void:
+	var battlefield = load("res://main.tscn").instantiate()
+	root.add_child(battlefield)
 	await process_frame
-	var ground=load("res://assets/ground_tile.svg") as Texture2D
-	var infantry=load("res://assets/infantry.svg") as Texture2D
-	var tank=load("res://assets/tank.svg") as Texture2D
-	var covers=load("res://assets/cover_props.svg") as Texture2D
-	var house=load("res://assets/house.svg") as Texture2D
-	var ruins=load("res://assets/house_ruins.svg") as Texture2D
-	assert(ground.get_size()==Vector2(192,192) and ground.get_image().get_used_rect().has_area())
-	assert(infantry.get_size()==Vector2(96,96) and infantry.get_image().get_used_rect().has_area())
-	assert(tank.get_size()==Vector2(160,112) and tank.get_image().get_used_rect().has_area())
-	assert(covers.get_size()==Vector2(384,128) and covers.get_image().get_used_rect().has_area())
-	assert(house.get_size()==Vector2(180,148) and house.get_image().get_used_rect().has_area())
-	assert(ruins.get_size()==Vector2(180,148) and ruins.get_image().get_used_rect().has_area())
-	assert(g.buttons.size()==14)
-	var viewport_size=g.get_viewport_rect().size
-	if viewport_size.x>0 and viewport_size.y>0:
-		assert(g.control_bar_height()<viewport_size.y*0.3)
-		assert(g.minimap().end.x<=viewport_size.x)
-	for n in ["Todos","Atacar","Patrullar","+Fusil","Defender","Replegar","Mover","Pausa","Pausa"]:
-		g.press(n,g.buttons[n])
-	g.tap(Vector2(600,300)); g.zoom_at(Vector2(400,300),1.5)
-	for i in 300:
-		g.step(0.05)
-		if i%20==0: await process_frame
-	g.explode(g.houses[0].rect.get_center(),0)
-	for i in 6: g.explode(g.houses[0].rect.get_center(),0)
+	assert(battlefield is Node3D)
+	assert(battlefield.camera is Camera3D and battlefield.camera.current)
+	assert(battlefield.terrain_mesh != null and battlefield.terrain_mesh.mesh != null)
+	assert(battlefield.get_node_or_null("BattlefieldAssets") != null)
+	assert(battlefield.simulation != null)
+	assert(battlefield.simulation.soldiers.size() >= 30)
+	assert(battlefield.unit_nodes.size() == battlefield.simulation.soldiers.size())
+	assert(battlefield.minimap != null)
+	assert(battlefield.selection_label != null)
+	assert(battlefield.simulation.get_child_count() == 0)
+
+	var first_unit = null
+	for soldier in battlefield.simulation.soldiers:
+		if soldier.team == 0 and soldier.active():
+			first_unit = soldier
+			break
+	assert(first_unit != null)
+	var unit_world := Vector3(first_unit.pos.x, battlefield._height_at(first_unit.pos.x, first_unit.pos.y) + 2.0, first_unit.pos.y)
+	battlefield._handle_tap(battlefield.camera.unproject_position(unit_world))
+	assert(battlefield.simulation.selected.has(first_unit.squad))
+	battlefield._set_command_mode("advance")
+	assert(battlefield.command_mode == "advance")
+	var paused_before: bool = battlefield.simulation.paused
+	battlefield._toggle_pause()
+	assert(battlefield.simulation.paused != paused_before)
+	battlefield.queue_free()
 	await process_frame
-	print("UI OK, unidades ",g.soldiers.size()," casa0 hp ",g.houses[0].hp)
+	print("3D HUD AND INPUT PASS")
 	quit()

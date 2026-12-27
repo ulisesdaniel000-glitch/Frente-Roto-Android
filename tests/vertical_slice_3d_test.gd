@@ -10,8 +10,8 @@ func _fail(message: String) -> void:
 	quit(1)
 
 func _run() -> void:
-	print("VS-1: cargando escena 3D completa...")
-	var packed := load("res://battlefield_3d.tscn") as PackedScene
+	print("MAIN 3D: cargando escena principal...")
+	var packed := load("res://main.tscn") as PackedScene
 	if packed == null:
 		_fail("No se pudo cargar battlefield_3d.tscn")
 		return

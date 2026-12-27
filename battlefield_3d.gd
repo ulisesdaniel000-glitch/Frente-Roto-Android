@@ -1,5 +1,5 @@
 extends Node3D
-## VS-1: escenario 3D independiente. No modifica la simulación 2D existente.
+## Escenario principal 3D. La simulación táctica no contiene presentación ni entrada 2D.
 const MAP_SIZE := Vector2(2400.0, 1500.0)
 const GRID_X := 120
 const GRID_Z := 75
@@ -47,7 +47,7 @@ var touch_moved := false
 var touch_points: Dictionary = {}
 var pinch_last_distance := 0.0
 var pinch_last_midpoint := Vector2.ZERO
-var simulation: Node2D
+var simulation: Variant
 var unit_nodes: Dictionary = {}
 var lightweight_test_mode := false
 var effect_layer: CanvasLayer
@@ -360,13 +360,11 @@ func _build_defenses() -> void:
 		add_child(crater)
 
 func _build_simulation_bridge() -> void:
-	# La simulación original sigue siendo la autoridad: IA, movimiento, daño y objetivos.
-	# Se oculta su presentación 2D y se conserva únicamente el estado de combate.
-	var simulation_script = load("res://main.gd")
+	# La simulación lógica es la autoridad para IA, movimiento, daño y objetivos.
+	var simulation_script = load("res://simulation.gd")
 	simulation = simulation_script.new()
 	simulation.set("visual_bridge_mode", true)
 	add_child(simulation)
-	simulation.visible = false
 	simulation.set_process_unhandled_input(false)
 	simulation.set_process_input(false)
 	_sync_units()

@@ -1,97 +1,78 @@
-# Frente Roto — arquitectura de la vertical slice 3D/2.5D
+# Frente Roto — arquitectura técnica 3D
 
-Estado: propuesta técnica aprobada para prototipado aislado
-Rama: development/vertical-slice-3d
-Motor actual: Godot 4.3
-Objetivo inicial: Android ARM64 / Compatibility renderer
+Estado: transición a juego 3D integrado.
+Rama activa: `development/fix-3d-map-coherence`.
+Motor: Godot 4.3.
+Plataforma: Android ARM64.
+Renderizador base: Compatibility / OpenGL.
 
-## Decisión de arquitectura
+## Decisión principal
+El campo de batalla jugable es exclusivamente 3D. No existe una escena alternativa de combate 2D. El HUD, los menús y el minimapa pueden usar controles 2D de Godot porque son capas de interfaz, no representación del terreno ni de las unidades.
 
-No se reescribe la simulación de combate como primer paso. Se separan el modelo de simulación y su representación visual.
+La simulación táctica se separa de la presentación:
+- `simulation.gd` es un Node lógico sin dibujo, cámara, HUD ni lectura de eventos de pantalla.
+- La simulación conserva posiciones Vector2(x,z), IA, movimiento, daño, moral, economía, coberturas y órdenes.
+- `battlefield_3d.gd` convierte esas entidades a nodos 3D y sincroniza posición, orientación, selección y efectos.
+- `battlefield_layout.gd` mantiene las ubicaciones de casas y coberturas alineadas.
+- El mundo 3D representa X como X y el segundo eje lógico como Z: Vector2(x,z) -> Vector3(x, altura, z).
 
-- Simulación existente: conserva posiciones Vector2, equipos, escuadras, IA, órdenes, daño, moral y economía.
-- Adaptador visual: transforma cada entidad lógica a una representación 3D.
-- Mundo 3D: terreno, vegetación, caminos, poblados, fortificaciones, iluminación y cámara.
-- Presentación táctica: HUD y minimapa en CanvasLayer, independientes de la cámara 3D.
-- Entrada: raycast al plano/terreno para convertir toques del mundo 3D a coordenadas Vector2 de simulación.
+Esta separación evita reescribir el comportamiento táctico al cambiar el renderizado y evita que una segunda simulación diverja de las posiciones visuales.
 
-Conversión inicial:
-- Simulación Vector2(x, y) -> mundo 3D Vector3(x, altura, y).
-- El plano de combate mantiene la escala lógica de 2400 x 1500 unidades.
-- El renderizador 3D no modifica el estado de combate; solo lee el estado y anima sus nodos visuales.
-- Las órdenes del jugador se convierten de coordenadas de mundo a Vector2 y llaman al sistema de órdenes existente.
+## Flujo de escenas
+```text
+menu.tscn
+  -> menú / campaña / briefing
+  -> main.tscn (escena de juego 3D)
+       -> battlefield_3d.tscn
+            -> terreno y luz
+            -> BattlefieldAssets
+            -> simulación lógica (simulation.gd)
+            -> adaptadores visuales de unidades
+            -> Camera3D
+            -> HUD y minimapa
+```
 
-## Por qué 2.5D primero
+## Módulos actuales
+- `battlefield_3d.gd`: composición del mundo, cámara, input táctil, HUD, minimapa y puente visual.
+- `battlefield_assets.gd`: caminos, piso forestal, bosques MultiMesh, edificios, coberturas y defensas.
+- `simulation.gd`: IA, búsqueda espacial, navegación AStarGrid2D, movimiento, combate y economía.
+- `battlefield_layout.gd`: fuente determinista de posiciones del mapa.
+- `menu.gd`: navegación y ajustes persistentes.
 
-La referencia exige profundidad, sombras, siluetas 3D y cámara aérea inclinada. Un 2.5D con terreno 3D, cámara ortográfica inclinada, objetos 3D optimizados y HUD 2D ofrece esa lectura sin el coste de un RTS 3D completo con cámara libre y simulación física compleja.
+## Estado implementado
+- Terreno 3D procedural con normales hacia arriba y material doble cara para Compatibility.
+- Carreteras, caminos, poblados, ruinas visuales, bosques MultiMesh y defensas.
+- Infantería representada con mallas 3D de bajo poligonaje.
+- Tanques e IFV mediante modelos GLB LOD2.
+- Posiciones visuales sincronizadas con las entidades lógicas.
+- Cámara ortográfica aérea inclinada.
+- Paneo de un dedo y zoom/paneo con dos dedos.
+- Toque para seleccionar escuadra y toque sobre terreno para emitir orden.
+- HUD 2D como capa de interfaz y minimapa con marcadores derivados de la simulación.
+- Recursos externos documentados en `assets/external/ASSET_MANIFEST.json`.
 
-No se debe prometer una calidad final antes de probar materiales y modelos en el teléfono. El renderizador Compatibility sigue siendo la primera opción para ampliar compatibilidad Android.
+## Próximas etapas aprobadas
+1. Selección individual, múltiple, recuadro y ciclo de unidades.
+2. Órdenes con previsualización de ruta y línea de visión comprobada en el mundo.
+3. Cobertura sincronizada con obstáculos 3D, munición y daño direccional de blindados.
+4. Pool fijo de proyectiles, trazadoras, humo, impactos y explosiones.
+5. Refuerzos, puntos de llegada, cupos y tiempos.
+6. Sectores A/B, tickets, línea de frente y minimapa táctico completo.
+7. Resources de unidades/armas y snapshot de misión con guardado/carga.
+8. Perfilado en Android: FPS, memoria, temperatura, draw calls y comparación Compatibility/Mobile.
 
-## Hitos técnicos
+## Reglas de integración
+- No reintroducir una escena de combate 2D.
+- Mantener la simulación como autoridad de estado; los nodos 3D son representación.
+- Mantener una sola fuente de datos para posiciones, objetivos y coberturas.
+- No agregar nodos de efectos sin límites; usar pools reutilizables.
+- No fusionar ramas históricas divergentes completas; portar cambios selectivos.
+- Mantener pruebas headless y comprobar también el APK en dispositivo real.
+- No afirmar rendimiento móvil sin mediciones en el dispositivo objetivo.
 
-### Estado de ejecución — 27/12/2026
-- VS-0 completado: rama aislada y documentación.
-- VS-1 en implementación: `battlefield_3d.tscn` y `battlefield_3d.gd` crean terreno procedural 3D con variación de altura/color, carreteras, caminos secundarios, bosques instanciados por MultiMesh, asentamiento, trincheras, cráteres, luz direccional y cámara ortográfica inclinada.
-- El menú incluye una entrada explícita `RECONOCIMIENTO 3D / PRUEBA VISUAL`; avisa que es un prototipo visual sin combate.
-- Se agregó `tests/vertical_slice_3d_test.gd` al workflow de Android.
-- Coordenadas del terreno alineadas a la simulación existente: X 0..2400 y Z 0..1500.
-- La escena sigue aislada; no reemplaza `main.tscn` ni la batalla 2D.
-- Pendiente: resultado del CI de esta revisión y validación visual/FPS en el dispositivo físico.
-
-### VS-0 — Aislamiento y arquitectura
-- Rama separada; main permanece intacta.
-- Documento de arquitectura y registro de licencias.
-- No sustituir todavía la escena jugable existente.
-
-### VS-1 — Terreno y cámara
-- Escena 3D independiente.
-- Terreno con materiales de superficie reales y variación espacial.
-- Parcelas agrícolas diferenciadas, caminos curvos, bosques, población, trincheras y cráteres.
-- Cámara ortográfica inclinada, paneo, zoom y límites.
-- Minimap derivado del mismo mapa.
-- Escala y coordenadas compatibles con la simulación existente.
-
-### VS-2 — Unidades conectadas
-- Adaptador de entidades Soldier -> Node3D.
-- Infantería agrupada visualmente por escuadra, sin perder selección individual/lógica.
-- Vehículos con casco y torreta separados.
-- Orientación, movimiento y animación derivados de estados reales.
-- Marcadores y barras de salud en espacio de pantalla.
-
-### VS-3 — Combate y feedback
-- Trazadoras y fogonazos vinculados a fire().
-- Impactos y explosiones vinculados a hurt()/explode().
-- Humo persistente limitado y destrucción visual.
-- Sin efectos decorativos que no correspondan a eventos reales.
-
-### VS-4 — Integración y validación
-- Integrar la escena visual con el ciclo actual.
-- Controles táctiles y HUD adaptativo.
-- Pruebas headless de coordenadas, cámara, selección y sincronización.
-- Build Android y perfil real en el dispositivo objetivo.
-- No reemplazar la escena principal hasta que la vertical slice supere los criterios de aceptación.
-
-## Criterios de aceptación de VS-1
-
-1. El mapa no se basa en un patrón repetido ni en una única ilustración plana.
-2. Se distinguen claramente campos, caminos, bosques, asentamiento, defensas y cráteres.
-3. La cámara ofrece lectura aérea inclinada y zoom útil en pantalla móvil.
-4. La navegación del minimapa y la cámara representa la misma geografía.
-5. El rendimiento se mide por separado en CI y en dispositivo real.
-6. El mapa usa assets con licencia registrada o materiales originales.
-
-## Riesgos y límites conocidos
-
-- La simulación actual usa coordenadas 2D y un AStarGrid2D. El terreno visual 3D debe respetar las rutas lógicas y no fingir obstáculos que la simulación no reconoce.
-- La cámara 3D exige rehacer la conversión de toques y selección; no se deben mantener cálculos de pantalla 2D a ciegas.
-- Los modelos con licencia CC BY requieren atribución en el juego o en créditos.
-- Los assets CC0 son preferibles para texturas de base.
-- Los archivos externos grandes deben tener resolución móvil (1K/2K), compresión y mipmaps.
-- Un test headless no demuestra calidad artística ni FPS real.
-
-## Política de integración
-
-- No modificar la rama main.
-- Mantener la escena de combate 2D como fallback mientras se valida el prototipo.
-- No cambiar el punto de entrada del juego hasta que VS-1/VS-2 funcionen y sean aprobados.
-- No declarar terminado un hito por el solo hecho de compilar.
+## Limitaciones conocidas
+- La simulación aún usa coordenadas Vector2 como plano lógico, aunque el mundo renderizado es 3D.
+- La selección actual es por escuadra y toque; la selección individual y por recuadro está pendiente.
+- El HUD actual es una primera interfaz de combate, no la interfaz táctica completa aprobada.
+- Los efectos VFX actuales incluyen una capa de pantalla; se migrarán a efectos 3D/pools al desarrollar el sistema de combate visual.
+- Los tests de CI verifican estructura y lógica, no calidad visual ni FPS del teléfono.
