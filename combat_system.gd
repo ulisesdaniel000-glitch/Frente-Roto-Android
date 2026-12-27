@@ -22,7 +22,7 @@ func fire(shooter: Variant, target: Variant, moving: bool) -> void:
 	if shooter.veh or (shooter.at and target.veh):
 		if shooter.at:
 			shooter.reload = 6.0
-		var impact_position := target.pos + Vector2(randf_range(-30.0,30.0),randf_range(-30.0,30.0))
+		var impact_position: Vector2 = target.pos + Vector2(randf_range(-30.0,30.0),randf_range(-30.0,30.0))
 		explode(impact_position,shooter.team,shooter.pos)
 		return
 	shooter.ammo -= 1
@@ -31,12 +31,12 @@ func fire(shooter: Variant, target: Variant, moving: bool) -> void:
 	target.supp = minf(100.0,target.supp + (14.0 if shooter.mg else 8.0))
 	if target.veh:
 		return
-	var chance := 0.35 + minf(shooter.xp,10.0)*0.02
+	var chance: float = 0.35 + minf(shooter.xp,10.0)*0.02
 	if moving:
 		chance *= 0.5
 	if shooter.supp > 40.0:
 		chance *= 0.6
-	var cover := cover_of(target,shooter.pos)
+	var cover: Variant = cover_of(target,shooter.pos)
 	if cover != null:
 		chance *= [0.55,0.35,0.25][cover.kind]
 		cover.hp -= 4.0
@@ -92,7 +92,7 @@ func _vehicle_damage_multiplier(target: Variant, source_position: Vector2) -> fl
 	var facing: Vector2 = target.face
 	if facing.length_squared() < 0.001:
 		return target.armor_side
-	var incoming := target.pos.direction_to(source_position)
+	var incoming: Vector2 = target.pos.direction_to(source_position)
 	var alignment := facing.normalized().dot(incoming)
 	if alignment >= 0.5:
 		return target.armor_front
