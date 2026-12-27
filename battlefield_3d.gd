@@ -1,6 +1,11 @@
 extends Node3D
 ## Escenario principal 3D. La simulación táctica no contiene presentación ni entrada 2D.
 const MAP_SIZE := Vector2(2400.0, 1500.0)
+const CAMERA_PITCH_DEG := 51.6
+const CAMERA_DISTANCE := 1855.0
+const CAMERA_START_SIZE := 980.0
+const CAMERA_MIN_SIZE := 650.0
+const CAMERA_MAX_SIZE := 1750.0
 const GRID_X := 120
 const GRID_Z := 75
 const TREE_COUNT := 180
@@ -28,11 +33,12 @@ class SelectionOverlay extends Control:
 		draw_rect(rect,Color(0.72,0.88,1.0,0.95),false,2.0)
 
 class TacticalMinimap extends Control:
+	const MAP_EXTENT := Vector2(2400.0,1500.0)
 	var battlefield: Variant
 
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO,size),Color(0.035,0.055,0.05,0.96),true)
-		draw_rect(Rect2(Vector2.ZERO,size),Color(0.42,0.51,0.39,0.95),false,1.5)
+		draw_rect(Rect2(Vector2.ZERO,size),Color(0.035,0.055,0.05,0.97),true)
+		draw_rect(Rect2(Vector2.ZERO,size),Color(0.52,0.62,0.43,0.95),false,1.5)
 		for i in range(1,4):
 			var x := size.x*float(i)/4.0
 			var y := size.y*float(i)/4.0
@@ -40,13 +46,62 @@ class TacticalMinimap extends Control:
 			draw_line(Vector2(0,y),Vector2(size.x,y),Color(0.35,0.43,0.34,0.45),1.0)
 		var road := PackedVector2Array([Vector2(0,size.y*0.17),Vector2(size.x*0.18,size.y*0.24),Vector2(size.x*0.43,size.y*0.39),Vector2(size.x*0.68,size.y*0.56),Vector2(size.x,size.y*0.82)])
 		for i in range(road.size()-1):
-			draw_line(road[i],road[i+1],Color(0.65,0.57,0.39,0.85),2.0)
+			draw_line(road[i],road[i+1],Color(0.72,0.63,0.43,0.9),2.0)
 		if battlefield == null or battlefield.simulation == null:
 			return
+
+		var squads: Dictionary = {}
 		for soldier in battlefield.simulation.soldiers:
-			var p := Vector2(soldier.pos.x/2400.0*size.x,soldier.pos.y/1500.0*size.y)
-			var marker := Color(0.22,0.58,0.98) if soldier.team == 0 else Color(0.95,0.25,0.20)
-			draw_circle(p,3.0 if soldier.veh else 2.0,marker)
+			if not soldier.active():
+				continue
+			var key := "%d_%d" % [soldier.team,soldier.squad]
+			if not squads.has(key):
+				squads[key] = {
+					"sum": soldier.pos,
+					"count": 1,
+					"team": soldier.team,
+					"vehicle": soldier.veh,
+					"selected": soldier.team == 0 and battlefield.simulation.selected.has(soldier.squad)
+				}
+			else:
+				var data: Dictionary = squads[key]
+				var sum: Vector2 = data["sum"]
+				data["sum"] = sum + soldier.pos
+				data["count"] = int(data["count"]) + 1
+				squads[key] = data
+
+		for key in squads:
+			var data: Dictionary = squads[key]
+			var center: Vector2 = data["sum"] / float(data["count"])
+			var marker_position := Vector2(center.x / MAP_EXTENT.x * size.x,center.y / MAP_EXTENT.y * size.y)
+			var marker_color := Color(0.22,0.58,0.98) if int(data["team"]) == 0 else Color(0.95,0.25,0.20)
+			var radius := 4.5 if bool(data["vehicle"]) else 3.5
+			draw_circle(marker_position,radius,marker_color)
+			if bool(data["selected"]):
+				draw_arc(marker_position,radius+3.0,0.0,TAU,20,Color(0.88,0.96,1.0),1.8)
+
+		var view_points: Array = battlefield._camera_ground_corners()
+		if view_points.size() == 4:
+			var polygon := PackedVector2Array()
+			for point in view_points:
+				polygon.append(Vector2(point.x / MAP_EXTENT.x * size.x,point.y / MAP_EXTENT.y * size.y))
+			polygon.append(polygon[0])
+			draw_polyline(polygon,Color(0.88,0.92,0.74,0.95),1.5,true)
+
+	func _gui_input(event: InputEvent) -> void:
+		var local_position := Vector2.ZERO
+		var pressed := false
+		if event is InputEventScreenTouch and event.pressed:
+			local_position = get_global_transform_with_canvas().affine_inverse() * event.position
+			pressed = true
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			local_position = get_global_transform_with_canvas().affine_inverse() * event.position
+			pressed = true
+		if not pressed or battlefield == null or size.x <= 0.0 or size.y <= 0.0:
+			return
+		var map_point := Vector2(clampf(local_position.x / size.x,0.0,1.0) * MAP_EXTENT.x,clampf(local_position.y / size.y,0.0,1.0) * MAP_EXTENT.y)
+		battlefield._center_camera_on_map_point(map_point)
+		accept_event()
 
 var camera: Camera3D
 var terrain_mesh: MeshInstance3D
@@ -83,6 +138,7 @@ func _ready() -> void:
 	noise.fractal_octaves = 3
 	_build_lighting()
 	_build_terrain()
+	_build_map_boundary()
 	var asset_layer := Node3D.new()
 	asset_layer.name = "BattlefieldAssets"
 	asset_layer.set_script(preload("res://battlefield_assets.gd"))
@@ -111,6 +167,14 @@ func _build_lighting() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.67, 0.70, 0.62)
 	environment.ambient_light_energy = 0.65
+	environment.fog_enabled = true
+	environment.fog_mode = Environment.FOG_MODE_DEPTH
+	environment.fog_light_color = Color(0.53,0.58,0.51)
+	environment.fog_light_energy = 0.72
+	environment.fog_sky_affect = 0.16
+	environment.fog_depth_begin = 1050.0
+	environment.fog_depth_end = 3300.0
+	environment.fog_depth_curve = 1.15
 	world.environment = environment
 	add_child(world)
 	var sun := DirectionalLight3D.new()
@@ -522,10 +586,11 @@ func _build_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "Camera3D"
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 1750.0
-	camera.position = Vector3(camera_target.x, 1450.0, camera_target.z + 1150.0)
+	camera.size = CAMERA_START_SIZE
+	camera.far = 5000.0
 	add_child(camera)
-	camera.look_at(camera_target)
+	_clamp_camera_target()
+	_update_camera()
 	camera.current = true
 
 func _build_hud() -> void:
@@ -556,13 +621,13 @@ func _build_hud() -> void:
 	minimap = TacticalMinimap.new()
 	minimap.battlefield = self
 	minimap.custom_minimum_size = Vector2(180,116)
-	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	minimap.mouse_filter = Control.MOUSE_FILTER_STOP
 	map_panel.add_child(minimap)
 	layer.add_child(map_panel)
 	var command_panel := PanelContainer.new()
 	command_panel.position = Vector2(18,viewport_size.y-68.0)
-	command_panel.custom_minimum_size = Vector2(560,52)
-	command_panel.size = Vector2(560,52)
+	command_panel.custom_minimum_size = Vector2(580,58)
+	command_panel.size = Vector2(580,58)
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.035,0.055,0.05,0.94)
 	panel_style.border_color = Color(0.42,0.51,0.39,0.95)
@@ -581,31 +646,31 @@ func _build_hud() -> void:
 	row.add_child(selection_label)
 	var move_button := Button.new()
 	move_button.text = "MOVER"
-	move_button.custom_minimum_size = Vector2(62,36)
+	move_button.custom_minimum_size = Vector2(64,44)
 	move_button.focus_mode = Control.FOCUS_NONE
 	move_button.pressed.connect(func(): _set_command_mode("move"))
 	row.add_child(move_button)
 	var advance_button := Button.new()
 	advance_button.text = "AVANZAR"
-	advance_button.custom_minimum_size = Vector2(68,36)
+	advance_button.custom_minimum_size = Vector2(72,44)
 	advance_button.focus_mode = Control.FOCUS_NONE
 	advance_button.pressed.connect(func(): _set_command_mode("advance"))
 	row.add_child(advance_button)
 	pause_button = Button.new()
 	pause_button.text = "PAUSAR"
-	pause_button.custom_minimum_size = Vector2(62,36)
+	pause_button.custom_minimum_size = Vector2(64,44)
 	pause_button.focus_mode = Control.FOCUS_NONE
 	pause_button.pressed.connect(_toggle_pause)
 	row.add_child(pause_button)
 	var box_button := Button.new()
 	box_button.text = "CAJA"
-	box_button.custom_minimum_size = Vector2(62,36)
+	box_button.custom_minimum_size = Vector2(64,44)
 	box_button.focus_mode = Control.FOCUS_NONE
 	box_button.pressed.connect(_toggle_selection_box_mode)
 	row.add_child(box_button)
 	var cycle_button := Button.new()
 	cycle_button.text = "CICLAR"
-	cycle_button.custom_minimum_size = Vector2(64,36)
+	cycle_button.custom_minimum_size = Vector2(68,44)
 	cycle_button.focus_mode = Control.FOCUS_NONE
 	cycle_button.pressed.connect(_cycle_nearby_units)
 	row.add_child(cycle_button)
@@ -677,9 +742,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			var midpoint := (first+second)*0.5
 			var pan := midpoint-pinch_last_midpoint
 			if pinch_last_distance > 1.0 and distance > 1.0:
-				camera.size = clampf(camera.size*pinch_last_distance/distance,850.0,2400.0)
-			camera_target.x = clampf(camera_target.x-pan.x*camera.size/720.0,0.0,MAP_SIZE.x)
-			camera_target.z = clampf(camera_target.z-pan.y*camera.size/720.0,0.0,MAP_SIZE.y)
+				camera.size = clampf(camera.size*pinch_last_distance/distance,CAMERA_MIN_SIZE,CAMERA_MAX_SIZE)
+			_pan_camera_by_screen(pan)
 			pinch_last_distance = distance
 			pinch_last_midpoint = midpoint
 			touch_moved = true
@@ -695,15 +759,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				if event.position.distance_to(touch_origin) > 10.0:
 					touch_moved = true
 				if touch_moved:
-					camera_target.x = clampf(camera_target.x-delta.x*camera.size/720.0,0.0,MAP_SIZE.x)
-					camera_target.z = clampf(camera_target.z-delta.y*camera.size/720.0,0.0,MAP_SIZE.y)
-					_update_camera()
+					_pan_camera_by_screen(delta)
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			camera.size = maxf(850.0,camera.size*0.88)
+			camera.size = maxf(CAMERA_MIN_SIZE,camera.size*0.88)
+			_clamp_camera_target()
 			_update_camera()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			camera.size = minf(2400.0,camera.size*1.12)
+			camera.size = minf(CAMERA_MAX_SIZE,camera.size*1.12)
+			_clamp_camera_target()
 			_update_camera()
 
 func _handle_tap(screen_position: Vector2) -> void:
@@ -728,9 +792,75 @@ func _handle_tap(screen_position: Vector2) -> void:
 	for squad_id in simulation.selected.keys():
 		simulation.order(0,int(squad_id),destination,use_cover)
 
+func _clamp_camera_target() -> void:
+	if camera == null:
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var aspect := viewport_size.x / maxf(viewport_size.y,1.0)
+	var pitch := deg_to_rad(CAMERA_PITCH_DEG)
+	var half_width := camera.size * aspect * 0.5
+	var half_depth := camera.size / (2.0 * sin(pitch))
+	if half_width * 2.0 >= MAP_SIZE.x:
+		camera_target.x = MAP_SIZE.x * 0.5
+	else:
+		camera_target.x = clampf(camera_target.x,half_width,MAP_SIZE.x-half_width)
+	if half_depth * 2.0 >= MAP_SIZE.y:
+		camera_target.z = MAP_SIZE.y * 0.5
+	else:
+		camera_target.z = clampf(camera_target.z,half_depth,MAP_SIZE.y-half_depth)
+
+func _pan_camera_by_screen(delta_screen: Vector2) -> void:
+	if camera == null:
+		return
+	var viewport_height := maxf(get_viewport().get_visible_rect().size.y,1.0)
+	var pitch := deg_to_rad(CAMERA_PITCH_DEG)
+	var world_units_per_pixel := camera.size / viewport_height
+	camera_target.x -= delta_screen.x * world_units_per_pixel
+	camera_target.z -= delta_screen.y * world_units_per_pixel / sin(pitch)
+	_clamp_camera_target()
+	_update_camera()
+
+func _camera_ground_corners() -> Array:
+	var result: Array = []
+	if camera == null:
+		return result
+	var viewport_size := get_viewport().get_visible_rect().size
+	var corners := [Vector2.ZERO,Vector2(viewport_size.x,0.0),viewport_size,Vector2(0.0,viewport_size.y)]
+	for screen_point in corners:
+		var origin := camera.project_ray_origin(screen_point)
+		var direction := camera.project_ray_normal(screen_point)
+		if absf(direction.y) < 0.0001:
+			return []
+		var distance := -origin.y / direction.y
+		if distance < 0.0:
+			return []
+		var hit := origin + direction * distance
+		result.append(Vector2(clampf(hit.x,0.0,MAP_SIZE.x),clampf(hit.z,0.0,MAP_SIZE.y)))
+	return result
+
+func _center_camera_on_map_point(point: Vector2) -> void:
+	camera_target.x = point.x
+	camera_target.z = point.y
+	_clamp_camera_target()
+	_update_camera()
+
 func _update_camera() -> void:
-	camera.position = Vector3(camera_target.x, 1450.0, camera_target.z + 1150.0)
-	camera.look_at(camera_target)
+	if camera == null:
+		return
+	var pitch := deg_to_rad(CAMERA_PITCH_DEG)
+	camera.position = camera_target + Vector3(0.0,sin(pitch)*CAMERA_DISTANCE,cos(pitch)*CAMERA_DISTANCE)
+	camera.look_at(camera_target,Vector3.UP)
+
+func _build_map_boundary() -> void:
+	var inset := 18.0
+	var boundary := PackedVector3Array([
+		Vector3(inset,0.0,inset),
+		Vector3(MAP_SIZE.x-inset,0.0,inset),
+		Vector3(MAP_SIZE.x-inset,0.0,MAP_SIZE.y-inset),
+		Vector3(inset,0.0,MAP_SIZE.y-inset),
+		Vector3(inset,0.0,inset)
+	])
+	_ribbon(boundary,5.0,Color(0.30,0.37,0.27,0.9),1.0)
 
 func _process(_delta: float) -> void:
 	_sync_units()
