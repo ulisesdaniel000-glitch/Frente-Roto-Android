@@ -97,7 +97,7 @@ def tevy(slug,folder,file,note):
 def inner(slug,file,note):
  save(OUT/"vegetation"/file,get("https://www.innerscene.com/api/library/"+slug+"/download",20000000),"https://www.innerscene.com/tools/library/3d-parts/"+slug,"CC0 1.0 Universal","glb",note)
 def main():
- poly("forrest_ground_01","forest_ground_01"); poly("dirt_aerial_02","dirt_aerial_02")
+ poly("forrest_ground_01","forest_ground_01"); poly("dirt_aerial_02","dirt_aerial_02"); poly("leafy_grass","leafy_grass")
  mint("old-farmhouse","buildings","old_farmhouse.glb","Rural farmhouse, embedded materials.")
  mint("old-village-house","buildings","old_village_house.glb","Rural house, embedded materials.")
  mint("military-barracks-building","buildings","military_barracks.glb","Weathered military barracks, embedded PBR.")
