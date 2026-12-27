@@ -242,8 +242,8 @@
       "file": "assets/external/vegetation/conifer_detailed.glb",
       "source": "https://www.innerscene.com/tools/library/3d-parts/conifer-detailed-needles-ca8e7cef",
       "license": "CC0 1.0 Universal",
-      "bytes": 237664,
-      "sha256": "7fda3d45c2bcce1b409dfe3a334f39fdf5a81b1d3a4c0d84ce78da0687eba030",
+      "bytes": 228160,
+      "sha256": "aae9034d0cd92185ba466165e04a95c65c2bc79c34535688674a9e002056d2ac",
       "format": "glb",
       "notes": "CC0 conifer with individual needle strips.",
       "inspection": {
@@ -253,7 +253,7 @@
         "textures": 0,
         "images": 0,
         "animations": 0,
-        "triangles_estimate": 3276,
+        "triangles_estimate": 3144,
         "extensions_used": [],
         "extensions_required": []
       }
@@ -262,10 +262,30 @@
       "file": "assets/external/vegetation/broadleaf_spreading.glb",
       "source": "https://www.innerscene.com/tools/library/3d-parts/spreading-broadleaf-tree-in-leaf-7-m-3c8379b2",
       "license": "CC0 1.0 Universal",
-      "bytes": 229888,
-      "sha256": "c11245df883863133933e82ee2b0e1fd9bf1b277e97f9b82e0a574ef05388320",
+      "bytes": 235936,
+      "sha256": "d0ce0b800ac750fe6f2161573836c4a2f5ceadef459c00197e2309f8558f1a8e",
       "format": "glb",
       "notes": "CC0 broadleaf tree, leaf-by-leaf, 7 m.",
+      "inspection": {
+        "meshes": 1,
+        "nodes": 1,
+        "materials": 2,
+        "textures": 0,
+        "images": 0,
+        "animations": 0,
+        "triangles_estimate": 3252,
+        "extensions_used": [],
+        "extensions_required": []
+      }
+    },
+    {
+      "file": "assets/external/vegetation/broadleaf_small.glb",
+      "source": "https://www.innerscene.com/tools/library/3d-parts/small-broadleaf-street-tree-in-leaf-6-5-m-4e134156",
+      "license": "CC0 1.0 Universal",
+      "bytes": 229888,
+      "sha256": "15a179b399d2a5713fac56885d361141728487ec6ed70fc92c9d8665e4c53e2c",
+      "format": "glb",
+      "notes": "CC0 broadleaf tree, leaf-by-leaf, 6.5 m.",
       "inspection": {
         "meshes": 1,
         "nodes": 1,
@@ -279,73 +299,53 @@
       }
     },
     {
-      "file": "assets/external/vegetation/broadleaf_small.glb",
-      "source": "https://www.innerscene.com/tools/library/3d-parts/small-broadleaf-street-tree-in-leaf-6-5-m-4e134156",
-      "license": "CC0 1.0 Universal",
-      "bytes": 224704,
-      "sha256": "96b29fb45048351065febe5e5ff69c9460281a4249c5fc19abab7d6966475397",
-      "format": "glb",
-      "notes": "CC0 broadleaf tree, leaf-by-leaf, 6.5 m.",
-      "inspection": {
-        "meshes": 1,
-        "nodes": 1,
-        "materials": 2,
-        "textures": 0,
-        "images": 0,
-        "animations": 0,
-        "triangles_estimate": 3096,
-        "extensions_used": [],
-        "extensions_required": []
-      }
-    },
-    {
-      "file": "assets/external/audio/explosion_close_01.ogg",
-      "source": "https://bigsoundbank.com/sound-1807",
+      "file": "assets/external/audio/explosion_mid_01.ogg",
+      "source": "https://bigsoundbank.com/explosion-1-s1807.html",
       "license": "CC0 (public domain)",
       "bytes": 9740,
       "sha256": "6a1c2adfafbb74384cdacdc7337773b681c8d41bfd7f79f8baf626e0462e53aa",
       "format": "ogg",
-      "notes": "Real outdoor explosion recording, 48 kHz source; CC0."
+      "notes": "Explosion recorded at about 150 m; CC0."
     },
     {
-      "file": "assets/external/audio/explosion_close_02.ogg",
-      "source": "https://bigsoundbank.com/sound-1808",
+      "file": "assets/external/audio/explosion_close_01.ogg",
+      "source": "https://bigsoundbank.com/explosion-2-s1808.html",
       "license": "CC0 (public domain)",
       "bytes": 11257,
       "sha256": "391364c45297eabf75e25932435f48c4635e19c22668fc4fbd2823d6d864b55c",
       "format": "ogg",
-      "notes": "Real outdoor explosion recording, 48 kHz source; CC0."
+      "notes": "Explosion recorded at about 10 m; CC0."
     },
     {
       "file": "assets/external/audio/explosion_distant_01.ogg",
-      "source": "https://bigsoundbank.com/sound-1023",
+      "source": "https://bigsoundbank.com/explosion-far-away-s1023.html",
       "license": "CC0 (public domain)",
       "bytes": 61221,
       "sha256": "5d09a29c99341b501723971a40ea4e94e8d70290704e22e2e8e93a67d4885eaf",
       "format": "ogg",
-      "notes": "Distant outdoor explosion recording; CC0."
+      "notes": "Distant explosion recording; CC0."
     },
     {
       "file": "assets/external/audio/explosion_distant_02.ogg",
-      "source": "https://bigsoundbank.com/sound-1806",
+      "source": "https://bigsoundbank.com/explosion-far-away-2-s1806.html",
       "license": "CC0 (public domain)",
       "bytes": 21163,
       "sha256": "8d3f0a80ccb6e9ae547e4df36bd9b4f596274769342cbce5feb52d6a9de5094e",
       "format": "ogg",
-      "notes": "Distant outdoor explosion recording; CC0."
+      "notes": "Distant explosion recording; CC0."
     },
     {
       "file": "assets/external/audio/gunshot_single.ogg",
-      "source": "https://bigsoundbank.com/sound-0437",
+      "source": "https://bigsoundbank.com/shot-beretta-m12-9-mm-s0437.html",
       "license": "CC0 (public domain)",
       "bytes": 56399,
       "sha256": "d6c7335eee9ad3c686c6a659d402c21fcdc33dc5cdedf0ceec6f8bfffede8799",
       "format": "ogg",
-      "notes": "Single firearm shot recording; CC0."
+      "notes": "Single automatic firearm shot recording; CC0."
     },
     {
       "file": "assets/external/audio/diesel_truck_engine.ogg",
-      "source": "https://bigsoundbank.com/sound-1145",
+      "source": "https://bigsoundbank.com/truck-engine-s1145.html",
       "license": "CC0 (public domain)",
       "bytes": 1192286,
       "sha256": "1b0facc773e9647ddb7fe21de53b364eea05fca53e7a66f39340efc539ce63e8",
@@ -354,7 +354,7 @@
     },
     {
       "file": "assets/external/audio/wind_cornfield.ogg",
-      "source": "https://bigsoundbank.com/sound-1097",
+      "source": "https://bigsoundbank.com/wind-in-a-cornfield-s1097.html",
       "license": "CC0 (public domain)",
       "bytes": 14103807,
       "sha256": "46d3d57b233b995ba3dc4aa6a21c568f628589eca059fdbac7c5c44301a1dcf2",
@@ -363,7 +363,7 @@
     },
     {
       "file": "assets/external/audio/countryside_ambience.ogg",
-      "source": "https://bigsoundbank.com/sound-0097",
+      "source": "https://bigsoundbank.com/countryside-s0097.html",
       "license": "CC0 (public domain)",
       "bytes": 3164674,
       "sha256": "27b51798b25adf80ee96678cac8ea22dec3176aacdc6ec1f8c5d301945271347",
