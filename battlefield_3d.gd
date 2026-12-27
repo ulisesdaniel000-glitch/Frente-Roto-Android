@@ -56,10 +56,10 @@ func _build_terrain() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for z in range(GRID_Z):
 		for x in range(GRID_X):
-			var x0 := -MAP_SIZE.x * 0.5 + MAP_SIZE.x * float(x) / GRID_X
-			var x1 := -MAP_SIZE.x * 0.5 + MAP_SIZE.x * float(x + 1) / GRID_X
-			var z0 := -MAP_SIZE.y * 0.5 + MAP_SIZE.y * float(z) / GRID_Z
-			var z1 := -MAP_SIZE.y * 0.5 + MAP_SIZE.y * float(z + 1) / GRID_Z
+			var x0 := MAP_SIZE.x * float(x) / GRID_X
+			var x1 := MAP_SIZE.x * float(x + 1) / GRID_X
+			var z0 := MAP_SIZE.y * float(z) / GRID_Z
+			var z1 := MAP_SIZE.y * float(z + 1) / GRID_Z
 			var p0 := Vector3(x0, _height_at(x0, z0), z0)
 			var p1 := Vector3(x1, _height_at(x1, z0), z0)
 			var p2 := Vector3(x0, _height_at(x0, z1), z1)
@@ -111,20 +111,20 @@ func _ribbon(points: PackedVector3Array, width: float, color: Color, y_offset: f
 
 func _build_roads() -> void:
 	var road := PackedVector3Array([
-		Vector3(-1200,0,-500), Vector3(-800,0,-390), Vector3(-430,0,-250),
-		Vector3(-100,0,-110), Vector3(230,0,45), Vector3(570,0,180),
-		Vector3(900,0,330), Vector3(1200,0,470)
+		Vector3(0,0,250), Vector3(400,0,360), Vector3(770,0,500),
+		Vector3(1100,0,640), Vector3(1430,0,795), Vector3(1770,0,930),
+		Vector3(2100,0,1080), Vector3(2400,0,1220)
 	])
 	_ribbon(road, 34.0, Color(0.25,0.24,0.19), 1.6)
 	var track := PackedVector3Array([
-		Vector3(-650,0,740), Vector3(-360,0,620), Vector3(-80,0,510),
-		Vector3(220,0,430), Vector3(540,0,390), Vector3(820,0,470)
+		Vector3(550,0,1490), Vector3(840,0,1370), Vector3(1120,0,1260),
+		Vector3(1420,0,1180), Vector3(1740,0,1140), Vector3(2020,0,1220)
 	])
 	_ribbon(track, 13.0, Color(0.36,0.31,0.22), 2.0)
 	var verge := PackedVector3Array([
-		Vector3(-1150,0,-530), Vector3(-780,0,-420), Vector3(-420,0,-280),
-		Vector3(-90,0,-140), Vector3(240,0,15), Vector3(580,0,150),
-		Vector3(910,0,300), Vector3(1180,0,440)
+		Vector3(50,0,220), Vector3(420,0,330), Vector3(780,0,470),
+		Vector3(1110,0,610), Vector3(1440,0,765), Vector3(1780,0,900),
+		Vector3(2110,0,1050), Vector3(2380,0,1190)
 	])
 	_ribbon(verge, 39.0, Color(0.47,0.41,0.28,0.55), 1.1)
 
@@ -146,7 +146,7 @@ func _build_forests() -> void:
 	var placed := 0
 	while placed < TREE_COUNT:
 		var cluster := rng.randi_range(0, 5)
-		var centers := [Vector2(-820,-420),Vector2(-680,220),Vector2(-180,560),Vector2(520,-430),Vector2(830,640),Vector2(980,-100)]
+		var centers := [Vector2(380,330),Vector2(520,970),Vector2(1020,1310),Vector2(1720,320),Vector2(2030,1390),Vector2(2180,650)]
 		var center: Vector2 = centers[cluster]
 		var p := center + Vector2(rng.randf_range(-190,190),rng.randf_range(-140,140))
 		var pos := Vector3(p.x, _height_at(p.x,p.y) + 7.0, p.y)
@@ -183,16 +183,16 @@ func _build_settlement() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 72
 	for i in range(17):
-		var p := Vector2(280.0 + rng.randf_range(-170,170), -40.0 + rng.randf_range(-150,150))
+		var p := Vector2(1480.0 + rng.randf_range(-170,170), 710.0 + rng.randf_range(-150,150))
 		_make_building(p, Vector2(rng.randf_range(18,34),rng.randf_range(15,28)), Color(0.43,0.39,0.31))
 	for i in range(8):
-		var p := Vector2(760.0 + rng.randf_range(-100,100), 470.0 + rng.randf_range(-90,90))
+		var p := Vector2(1960.0 + rng.randf_range(-100,100), 1220.0 + rng.randf_range(-90,90))
 		_make_building(p, Vector2(rng.randf_range(16,29),rng.randf_range(14,25)), Color(0.37,0.36,0.29))
 
 func _build_defenses() -> void:
 	for i in range(9):
-		var x := -80.0 + float(i) * 28.0
-		var z := 190.0 + sin(float(i) * 0.45) * 13.0
+		var x := 1120.0 + float(i) * 28.0
+		var z := 940.0 + sin(float(i) * 0.45) * 13.0
 		var trench := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
 		mesh.size = Vector3(23.0, 2.5, 8.0)
@@ -204,7 +204,7 @@ func _build_defenses() -> void:
 		trench.rotation.y = -0.12
 		add_child(trench)
 	for i in range(13):
-		var p := Vector2(-540.0 + float(i)*19.0, 320.0 + sin(float(i)*0.7)*15.0)
+		var p := Vector2(660.0 + float(i)*19.0, 1070.0 + sin(float(i)*0.7)*15.0)
 		var crater := MeshInstance3D.new()
 		var mesh := CylinderMesh.new()
 		mesh.top_radius = 8.0
