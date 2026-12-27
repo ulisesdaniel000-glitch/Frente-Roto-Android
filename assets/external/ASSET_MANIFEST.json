@@ -242,8 +242,8 @@
       "file": "assets/external/vegetation/conifer_detailed.glb",
       "source": "https://www.innerscene.com/tools/library/3d-parts/conifer-detailed-needles-ca8e7cef",
       "license": "CC0 1.0 Universal",
-      "bytes": 235936,
-      "sha256": "f3c74f56e7a0f9299867381d10458813a9f3624b8457e86e8cb8890183cd24a9",
+      "bytes": 237664,
+      "sha256": "7fda3d45c2bcce1b409dfe3a334f39fdf5a81b1d3a4c0d84ce78da0687eba030",
       "format": "glb",
       "notes": "CC0 conifer with individual needle strips.",
       "inspection": {
@@ -253,7 +253,7 @@
         "textures": 0,
         "images": 0,
         "animations": 0,
-        "triangles_estimate": 3252,
+        "triangles_estimate": 3276,
         "extensions_used": [],
         "extensions_required": []
       }
@@ -262,8 +262,8 @@
       "file": "assets/external/vegetation/broadleaf_spreading.glb",
       "source": "https://www.innerscene.com/tools/library/3d-parts/spreading-broadleaf-tree-in-leaf-7-m-3c8379b2",
       "license": "CC0 1.0 Universal",
-      "bytes": 228160,
-      "sha256": "3f924e243cb94504a3734bc80f6d875a39cf477a5d8c63243de130ae61b75faa",
+      "bytes": 229888,
+      "sha256": "c11245df883863133933e82ee2b0e1fd9bf1b277e97f9b82e0a574ef05388320",
       "format": "glb",
       "notes": "CC0 broadleaf tree, leaf-by-leaf, 7 m.",
       "inspection": {
@@ -273,7 +273,7 @@
         "textures": 0,
         "images": 0,
         "animations": 0,
-        "triangles_estimate": 3144,
+        "triangles_estimate": 3168,
         "extensions_used": [],
         "extensions_required": []
       }
@@ -282,8 +282,8 @@
       "file": "assets/external/vegetation/broadleaf_small.glb",
       "source": "https://www.innerscene.com/tools/library/3d-parts/small-broadleaf-street-tree-in-leaf-6-5-m-4e134156",
       "license": "CC0 1.0 Universal",
-      "bytes": 234208,
-      "sha256": "12c0af7b79075798c630b421306b810fb869203adbefa1ad9c572b865622354e",
+      "bytes": 224704,
+      "sha256": "96b29fb45048351065febe5e5ff69c9460281a4249c5fc19abab7d6966475397",
       "format": "glb",
       "notes": "CC0 broadleaf tree, leaf-by-leaf, 6.5 m.",
       "inspection": {
@@ -293,7 +293,7 @@
         "textures": 0,
         "images": 0,
         "animations": 0,
-        "triangles_estimate": 3228,
+        "triangles_estimate": 3096,
         "extensions_used": [],
         "extensions_required": []
       }
