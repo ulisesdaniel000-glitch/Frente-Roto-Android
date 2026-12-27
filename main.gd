@@ -33,9 +33,11 @@ var houses=[]; var booms=[]; var impacts=[]; var grid: AStarGrid2D
 var spatial_grid=[[],[]]; var wounded_by_team=[[],[]]
 var res=[0.0,0.0]; var next_sq=[0,0]; var mode="Mover"; var buttons={}
 var box=Rect2(); var start=Vector2.ZERO; var frame=0; var hud_timer=0.0
+var visual_bridge_mode=false
 
 func _ready():
-	setup(); build_ui()
+	setup()
+	if not visual_bridge_mode: build_ui()
 
 func setup(seed_value=7):
 	seed(seed_value)
