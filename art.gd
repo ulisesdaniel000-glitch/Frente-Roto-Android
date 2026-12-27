@@ -20,6 +20,10 @@ static func world(g):
 	var view=Rect2(Vector2.ZERO,g.get_viewport_rect().size).grow(150)
 	g.draw_set_transform_matrix(t)
 	g.draw_texture_rect(GROUND,Rect2(Vector2.ZERO,g.W),true)
+	if g.deployment_type>=0:
+		var zone=Rect2(0,0,g.W.x*0.42,g.W.y)
+		g.draw_rect(zone,Color(0.12,0.62,0.83,0.14),true)
+		g.draw_rect(Rect2(zone.end.x-5,0,5,g.W.y),Color(0.34,0.83,0.98,0.72),true)
 	g.draw_arc(g.POINT,150,0,TAU,64,Color(1.0,0.91,0.3),3)
 	var items=[]
 	for c in g.covers:
