@@ -29,6 +29,15 @@ No se debe prometer una calidad final antes de probar materiales y modelos en el
 
 ## Hitos técnicos
 
+### Estado de ejecución — 27/12/2026
+- VS-0 completado: rama aislada y documentación.
+- VS-1 en implementación: `battlefield_3d.tscn` y `battlefield_3d.gd` crean terreno procedural 3D con variación de altura/color, carreteras, caminos secundarios, bosques instanciados por MultiMesh, asentamiento, trincheras, cráteres, luz direccional y cámara ortográfica inclinada.
+- El menú incluye una entrada explícita `RECONOCIMIENTO 3D / PRUEBA VISUAL`; avisa que es un prototipo visual sin combate.
+- Se agregó `tests/vertical_slice_3d_test.gd` al workflow de Android.
+- Coordenadas del terreno alineadas a la simulación existente: X 0..2400 y Z 0..1500.
+- La escena sigue aislada; no reemplaza `main.tscn` ni la batalla 2D.
+- Pendiente: resultado del CI de esta revisión y validación visual/FPS en el dispositivo físico.
+
 ### VS-0 — Aislamiento y arquitectura
 - Rama separada; main permanece intacta.
 - Documento de arquitectura y registro de licencias.
