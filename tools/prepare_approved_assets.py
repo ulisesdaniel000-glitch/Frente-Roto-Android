@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import hashlib,json,os,pathlib,struct,subprocess,sys,urllib.request,zipfile,io
+import hashlib,json,os,pathlib,struct,subprocess,sys,urllib.request,zipfile,io,tarfile
 ROOT=pathlib.Path(__file__).resolve().parents[1]; OUT=ROOT/"assets"/"external"
 UA="FrenteRoto-AssetPipeline/1.1 (Godot 4.3)"; RECORDS=[]; GLTFPACK=None
 def get(url,limit=40000000):
@@ -33,16 +33,50 @@ def gltfpack():
  found=list(d.rglob("gltfpack"))
  if not found: raise RuntimeError("Official gltfpack binary missing")
  GLTFPACK=str(found[0]); os.chmod(GLTFPACK,0o755); return GLTFPACK
+def ensure_ktx_tools():
+ root=pathlib.Path("/tmp/fr-ktx")
+ root.mkdir(parents=True,exist_ok=True)
+ archive=get("https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.2/KTX-Software-4.4.2-Linux-x86_64.tar.bz2",16000000)
+ with tarfile.open(fileobj=io.BytesIO(archive),mode="r:bz2") as tar: tar.extractall(root)
+ binaries=list(root.rglob("ktx"))
+ if not binaries: raise RuntimeError("KTX-Software ktx binary missing")
+ bindir=str(binaries[0].parent)
+ os.environ["PATH"]=bindir+os.pathsep+os.environ.get("PATH","")
+ libdirs=[str(p) for p in root.rglob("lib") if p.is_dir()]
+ if libdirs: os.environ["LD_LIBRARY_PATH"]=os.pathsep.join(libdirs)+os.pathsep+os.environ.get("LD_LIBRARY_PATH","")
+ subprocess.run(["npm","install","--global","@gltf-transform/cli@4.5.0"],check=True,timeout=300)
+
+def update_record(path,data,info,conversion,original_hash):
+ rec=next(x for x in RECORDS if x["file"]==str(path.relative_to(ROOT)))
+ rec.setdefault("original_sha256",original_hash)
+ rec["bytes"]=len(data); rec["sha256"]=hashlib.sha256(data).hexdigest()
+ rec["inspection"]=info; rec.setdefault("conversions",[]).append(conversion)
+
+def decompress_basis(path):
+ data=path.read_bytes(); doc,info=parse(data,path)
+ if "KHR_texture_basisu" not in doc.get("extensionsUsed",[])+doc.get("extensionsRequired",[]): return
+ old=hashlib.sha256(data).hexdigest()
+ ensure_ktx_tools()
+ out=path.with_name(path.stem+"_ktxdecoded.glb")
+ subprocess.run(["gltf-transform","ktxdecompress",str(path),str(out)],check=True,timeout=180)
+ d=out.read_bytes(); doc2,info2=parse(d,out)
+ if "KHR_texture_basisu" in doc2.get("extensionsRequired",[]):
+  raise RuntimeError("KTX Basis extension still required after decompression: "+str(path))
+ out.replace(path)
+ update_record(path,d,info2,"glTF Transform 4.5.0 ktxdecompress (Basis/KTX2 to PNG)",old)
+ print("DECOMPRESSED KTX2",path,info2)
+
 def convert(path):
+ decompress_basis(path)
  data=path.read_bytes(); doc,info=parse(data,path); bad={"EXT_meshopt_compression","KHR_mesh_quantization"}
  if not bad.intersection(doc.get("extensionsUsed",[])+doc.get("extensionsRequired",[])): return
  old=hashlib.sha256(data).hexdigest(); out=path.with_name(path.stem+"_godot43.glb")
  subprocess.run([gltfpack(),"-i",str(path),"-o",str(out),"-noq","-kn","-km","-ke"],check=True,timeout=120)
  d=out.read_bytes(); doc2,info2=parse(d,out)
- if bad.intersection(doc2.get("extensionsRequired",[])): raise RuntimeError("Unsupported GLTF extension remains: "+str(path))
- out.replace(path); rec=next(x for x in RECORDS if x["file"]==str(path.relative_to(ROOT)))
- rec.update({"original_sha256":old,"bytes":len(d),"sha256":hashlib.sha256(d).hexdigest(),"inspection":info2,"conversion":"meshoptimizer gltfpack v1.3 -noq -kn -km -ke"})
- print("CONVERTED",path,info2)
+ if bad.intersection(doc2.get("extensionsRequired",[])) or "KHR_texture_basisu" in doc2.get("extensionsRequired",[]):
+  raise RuntimeError("Unsupported GLTF extension remains: "+str(path))
+ out.replace(path); update_record(path,d,info2,"meshoptimizer gltfpack v1.3 -noq -kn -km -ke",old)
+ print("CONVERTED FOR GODOT 4.3",path,info2)
 def poly(asset,folder):
  j=json.loads(get("https://api.polyhaven.com/files/"+asset,12000000))
  found=0

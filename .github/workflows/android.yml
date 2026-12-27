@@ -5,6 +5,14 @@ on:
     branches:
       - main
       - "development/**"
+    paths:
+      - "**.gd"
+      - "**.tscn"
+      - "**.godot"
+      - "project.godot"
+      - "export_presets.cfg"
+      - "addons/**"
+      - "tests/**"
   workflow_dispatch:
 
 permissions:

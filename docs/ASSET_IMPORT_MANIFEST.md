@@ -11,9 +11,11 @@ fortificaciones; tanques/vehículos tevy; y tres árboles CC0 de Innerscene.
 Cada GLB se inspecciona para registrar mallas, nodos, materiales, texturas,
 animaciones y triángulos estimados.
 
-Los modelos que exigen EXT_meshopt_compression o KHR_mesh_quantization se
-convierten con gltfpack v1.3, desactivando cuantización y preservando nombres de
-nodos/materiales. Luego el workflow prueba la importación con Godot 4.3.
+Los GLB con KHR_texture_basisu se decodifican a PNG con glTF Transform y
+KTX-Software 4.4.2. Los que exigen EXT_meshopt_compression o
+KHR_mesh_quantization se convierten con gltfpack v1.3, desactivando cuantización
+y preservando nombres de nodos/materiales. Luego se prueba la importación con
+Godot 4.3.
 
 VFX y audio siguen pendientes de descarga binaria y verificación. Interfaz se
 desarrollará de forma original. Infantería no se descarga ni integra.
