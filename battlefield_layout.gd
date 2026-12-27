@@ -23,7 +23,7 @@ static func random_cover_data() -> Array[Dictionary]:
 	var centers := house_centers()
 	for i in range(60):
 		var p := Vector2(rng.randf_range(300.0,1180.0),rng.randf_range(80.0,1420.0))
-		var kind := [0,0,1,2][rng.randi_range(0,3)]
+		var kind: int = [0,0,1,2][rng.randi_range(0,3)]
 		for q in [p,MAP_SIZE-p]:
 			var blocked := false
 			for center in centers:

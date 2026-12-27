@@ -607,7 +607,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			touch_moved = true
 			_update_camera()
 		else:
-			var delta := event.position-previous
+			var delta: Vector2 = event.position-previous
 			if event.position.distance_to(touch_origin) > 10.0:
 				touch_moved = true
 			if touch_moved:

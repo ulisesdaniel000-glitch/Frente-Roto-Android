@@ -191,7 +191,7 @@ func _build_cover_props() -> void:
 	for cover in positions:
 		var kind := clampi(int(cover.kind),0,2)
 		var p: Vector2 = cover.pos
-		var dimensions := [Vector3(18.0,4.0,7.0),Vector3(20.0,5.0,8.0),Vector3(16.0,7.0,9.0)][kind]
+		var dimensions: Vector3 = [Vector3(18.0,4.0,7.0),Vector3(20.0,5.0,8.0),Vector3(16.0,7.0,9.0)][kind]
 		var scale_factor := rng.randf_range(0.88,1.12)
 		var basis := Basis().rotated(Vector3.UP,rng.randf_range(-PI,PI)).scaled(Vector3(scale_factor,scale_factor,scale_factor))
 		transforms[kind].append(Transform3D(basis,Vector3(p.x,_height(p.x,p.y)+dimensions.y*scale_factor*0.5,p.y)))
