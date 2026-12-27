@@ -120,9 +120,9 @@ func _build_forests() -> void:
 \t\tvar mm := MultiMesh.new()
 \t\tmm.transform_format = MultiMesh.TRANSFORM_3D
 \t\tmm.mesh = data["mesh"] as Mesh
-\t\tmm.instance_count = 60
+\t\tmm.instance_count = 40
 \t\tvar local_transform: Transform3D = data["transform"]
-\t\tfor i in range(60):
+\t\tfor i in range(40):
 \t\t\tvar center: Vector2 = centers[rng.randi_range(0,centers.size()-1)]
 \t\t\tvar p := center+Vector2(rng.randf_range(-155,155),rng.randf_range(-115,115))
 \t\t\tvar scale_factor := rng.randf_range(0.82,1.18)
@@ -152,11 +152,11 @@ func _spawn_asset(scene: PackedScene, pos: Vector2, target_width: float, yaw: fl
 func _build_settlement() -> void:
 \tvar rng := RandomNumberGenerator.new()
 \trng.seed = 72
-\tfor i in range(17):
+\tfor i in range(10):
 \t\tvar p := Vector2(1480+rng.randf_range(-170,170),710+rng.randf_range(-150,150))
 \t\tvar scene: PackedScene = FARMHOUSE if rng.randf()<0.55 else VILLAGE_HOUSE
 \t\t_spawn_asset(scene,p,rng.randf_range(18,34),rng.randf_range(-PI,PI))
-\tfor i in range(8):
+\tfor i in range(4):
 \t\tvar p := Vector2(1960+rng.randf_range(-100,100),1220+rng.randf_range(-90,90))
 \t\tvar scene: PackedScene = BARRACKS if i==0 else (FARMHOUSE if rng.randf()<0.5 else VILLAGE_HOUSE)
 \t\t_spawn_asset(scene,p,rng.randf_range(20,34),rng.randf_range(-PI,PI))
@@ -165,13 +165,13 @@ func _build_defenses() -> void:
 \tvar dirt := _material(DIRT_DIFFUSE,DIRT_NORMAL)
 \tvar trench := PackedVector3Array([Vector3(1080,0,940),Vector3(1160,0,925),Vector3(1240,0,945),Vector3(1320,0,930),Vector3(1400,0,950)])
 \t_ribbon(trench,13.0,0.65,dirt,0.12)
-\tfor i in range(9):
+\tfor i in range(6):
 \t\tvar x := 1110+float(i)*34.0
 \t\tvar z := 940+sin(float(i)*0.45)*13.0
 \t\t_spawn_asset(SANDBAGS,Vector2(x,z),19.0,-0.12+float(i%2)*0.08)
 \t_spawn_asset(BUNKER,Vector2(1030,900),28.0,0.22)
 \t_spawn_asset(CHECKPOINT,Vector2(390,570),48.0,-0.28)
-\tfor i in range(13):
+\tfor i in range(8):
 \t\tvar p := Vector2(660+float(i)*19.0,1070+sin(float(i)*0.7)*15.0)
 \t\tvar crater := MeshInstance3D.new()
 \t\tvar mesh := CylinderMesh.new()

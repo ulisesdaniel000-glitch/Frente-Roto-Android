@@ -19,6 +19,7 @@ var touch_origin := Vector2.ZERO
 var touch_moved := false
 var simulation: Node2D
 var unit_nodes: Dictionary = {}
+var lightweight_test_mode := false
 
 func _ready() -> void:
 	noise.seed = 4817
@@ -29,7 +30,10 @@ func _ready() -> void:
 	var asset_layer := Node3D.new()
 	asset_layer.set_script(preload("res://battlefield_assets.gd"))
 	add_child(asset_layer)
-	asset_layer.call("build", self)
+	if lightweight_test_mode:
+		asset_layer.call("build_test", self)
+	else:
+		asset_layer.call("build", self)
 	_build_simulation_bridge()
 	_build_camera()
 	_build_hud()
