@@ -14,8 +14,18 @@ func _run() -> void:
 	var scene := packed.instantiate()
 	root.add_child(scene)
 	print("VS-1: verificando componentes...")
-	if scene.get_node_or_null("Camera3D") == null:
-		push_error("Falta cámara 3D; revisar el script de la escena")
+	if scene.camera == null:
+		push_error("El script no asignó la referencia de cámara 3D")
+		scene.queue_free()
+		quit(1)
+		return
+	if not scene.camera.is_inside_tree():
+		push_error("La cámara existe pero no está dentro del árbol de escena")
+		scene.queue_free()
+		quit(1)
+		return
+	if scene.get_node_or_null("Camera3D") != scene.camera:
+		push_error("La cámara no tiene el nombre esperado Camera3D")
 		scene.queue_free()
 		quit(1)
 		return
@@ -24,8 +34,8 @@ func _run() -> void:
 		scene.queue_free()
 		quit(1)
 		return
-	if scene.camera == null or scene.camera.projection != Camera3D.PROJECTION_ORTHOGONAL:
-		push_error("La cámara no fue creada correctamente en modo ortográfico")
+	if scene.camera.projection != Camera3D.PROJECTION_ORTHOGONAL:
+		push_error("La cámara no está en modo ortográfico")
 		scene.queue_free()
 		quit(1)
 		return
