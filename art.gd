@@ -3,6 +3,9 @@ extends RefCounted
 const GROUND = preload("res://assets/ground_tile.svg")
 const INFANTRY = preload("res://assets/infantry.svg")
 const TANK = preload("res://assets/tank.svg")
+const COVER_PROPS = preload("res://assets/cover_props.svg")
+const HOUSE = preload("res://assets/house.svg")
+const HOUSE_RUINS = preload("res://assets/house_ruins.svg")
 static func rect(g,x,y,w,h,c): g.draw_rect(Rect2(x,y,w,h),c)
 
 static func oval(g,center,size,color):
@@ -46,14 +49,15 @@ static func world(g):
 	g.draw_arc(g.POINT,150,0,TAU,64,Color(1.0,0.91,0.3),3)
 	var items=[]
 	for c in g.covers:
-		if not c.has("house"): items.append([c.pos.y,0,c])
-	for h in g.houses: items.append([h.rect.end.y,1,h])
-	for s in g.soldiers: items.append([s.pos.y-(1000.0 if s.down or s.dead else 0.0),2,s])
+		if not c.has("house") and view.has_point(t*c.pos): items.append([c.pos.y,0,c])
+	for h in g.houses:
+		if view.has_point(t*h.rect.get_center()): items.append([h.rect.end.y,1,h])
+	for s in g.soldiers:
+		if view.has_point(t*s.pos): items.append([s.pos.y-(1000.0 if s.down or s.dead else 0.0),2,s])
 	items.sort_custom(func(a,b): return a[0]<b[0])
 	for it in items:
 		var o=it[2]
 		var at=t*(o.rect.get_center() if it[1]==1 else o.pos)
-		if not view.has_point(at): continue
 		g.draw_set_transform(at,0,Vector2.ONE*g.zoom)
 		if it[1]==0: prop(g,o)
 		elif it[1]==1: house(g,o)
@@ -99,75 +103,15 @@ static func world(g):
 		if s.team==1 and g.frame%60==0: s.seen=false
 
 static func prop(g,c):
-	if c.kind==0:
-		oval(g,Vector2(6,10),Vector2(52,24),Color(0.08,0.13,0.08,0.34))
-		g.draw_colored_polygon(PackedVector2Array([Vector2(-5,8),Vector2(-3,-23),Vector2(4,-34),Vector2(9,-18),Vector2(7,10)]),Color(0.31,0.22,0.13))
-		g.draw_colored_polygon(PackedVector2Array([Vector2(-1,1),Vector2(1,-23),Vector2(5,-28),Vector2(6,3)]),Color(0.48,0.34,0.19))
-		g.draw_circle(Vector2.ZERO,28,Color(0.045,0.16,0.08))
-		g.draw_circle(Vector2(-13,-9),17,Color(0.075,0.25,0.1))
-		g.draw_circle(Vector2(13,-10),18,Color(0.055,0.22,0.09))
-		g.draw_circle(Vector2(-1,-24),18,Color(0.07,0.28,0.1))
-		g.draw_circle(Vector2(1,-13),20,Color(0.09,0.32,0.12))
-		g.draw_circle(Vector2(-8,-28),9,Color(0.18,0.4,0.15))
-		g.draw_circle(Vector2(9,-17),8,Color(0.15,0.36,0.13))
-		g.draw_circle(Vector2(-20,-11),7,Color(0.13,0.34,0.12))
-		g.draw_arc(Vector2(-1,-16),19,3.5,5.4,16,Color(0.32,0.52,0.2,0.72),2.2)
-		for i in 6:
-			var d=Vector2(float((i*13)%27-13),float(-31+(i*11)%26))
-			g.draw_circle(d,1.7,Color(0.55,0.63,0.32,0.8))
-	elif c.kind==1:
-		oval(g,Vector2(2,7),Vector2(59,22),Color(0.07,0.1,0.08,0.3))
-		g.draw_line(Vector2(-29,8),Vector2(29,8),Color(0.24,0.18,0.12),5)
-		for i in 5:
-			var x=-25+i*12
-			var y=-3 if i%2==0 else 7
-			g.draw_circle(Vector2(x,y),7,Color(0.63,0.56,0.39))
-			g.draw_line(Vector2(x-4,y-5),Vector2(x+3,y-5),Color(0.86,0.77,0.54,0.8),1.5)
-		g.draw_line(Vector2(-28,-11),Vector2(27,-11),Color(0.45,0.37,0.26),2)
-		g.draw_line(Vector2(-29,-14),Vector2(29,-14),Color(0.7,0.63,0.44,0.7),1)
-	else:
-		oval(g,Vector2(0,8),Vector2(70,28),Color(0.07,0.1,0.07,0.35))
-		g.draw_colored_polygon(PackedVector2Array([Vector2(-34,0),Vector2(-27,-13),Vector2(-12,-17),Vector2(1,-11),Vector2(20,-17),Vector2(34,-5),Vector2(30,10),Vector2(-30,12)]),Color(0.37,0.29,0.18))
-		g.draw_colored_polygon(PackedVector2Array([Vector2(-29,-2),Vector2(-20,-10),Vector2(-7,-12),Vector2(5,-7),Vector2(19,-12),Vector2(29,-3),Vector2(24,5),Vector2(-23,6)]),Color(0.13,0.17,0.14))
-		g.draw_line(Vector2(-28,-7),Vector2(25,-7),Color(0.73,0.61,0.4),3)
-		for i in 5:
-			var x=-24+i*12
-			g.draw_circle(Vector2(x,-9),4.3,Color(0.67,0.58,0.4))
-			g.draw_arc(Vector2(x-0.5,-10),3.5,3.3,5.8,8,Color(0.9,0.78,0.55,0.8),1)
-		g.draw_line(Vector2(-18,7),Vector2(-15,16),Color(0.28,0.2,0.12),2)
-		g.draw_line(Vector2(17,6),Vector2(20,15),Color(0.28,0.2,0.12),2)
+	var destination=Rect2(-50,-58,100,116) if c.kind==0 else Rect2(-55,-48,110,96)
+	g.draw_texture_rect_region(COVER_PROPS,destination,Rect2(c.kind*128,0,128,128))
 
 static func house(g,h):
 	if h.hp<=0:
-		oval(g,Vector2(0,11),Vector2(150,70),Color(0.1,0.12,0.1,0.42))
-		g.draw_colored_polygon(PackedVector2Array([Vector2(-65,18),Vector2(-53,-21),Vector2(-31,-35),Vector2(4,-22),Vector2(37,-32),Vector2(63,-5),Vector2(54,28),Vector2(-29,31)]),Color(0.31,0.3,0.25))
-		for i in 18:
-			var x=float((i*37)%108-54); var y=float((i*23)%55-20)
-			g.draw_colored_polygon(PackedVector2Array([Vector2(x-9,y+5),Vector2(x-4,y-5),Vector2(x+8,y-3),Vector2(x+12,y+6)]),Color(0.48,0.42,0.31).darkened(float(i%3)*0.08))
+		g.draw_texture_rect(HOUSE_RUINS,Rect2(-90,-74,180,148),false)
 		g.draw_circle(Vector2(1,-6),15,Color(0.12,0.13,0.12,0.65))
 		return
-	oval(g,Vector2(8,16),Vector2(155,72),Color(0.09,0.12,0.09,0.37))
-	g.draw_colored_polygon(PackedVector2Array([Vector2(-76,-13),Vector2(-58,-58),Vector2(51,-58),Vector2(73,-16),Vector2(66,30),Vector2(-65,30)]),Color(0.42,0.39,0.3))
-	rect(g,-63,-39,126,67,Color(0.57,0.52,0.4))
-	rect(g,-59,-35,118,58,Color(0.73,0.67,0.52))
-	rect(g,-59,17,118,10,Color(0.5,0.45,0.36))
-	for x in [-49,-30,-8,17,39]:
-		rect(g,x,-31,1.5,46,Color(0.89,0.81,0.65,0.36))
-	for x in [-45,23]:
-		rect(g,x-2,-3,28,23,Color(0.28,0.34,0.34))
-		rect(g,x,-1,24,19,Color(0.1,0.17,0.21))
-		rect(g,x+10,-1,2,19,Color(0.56,0.63,0.57,0.8))
-		rect(g,x,-1,24,2,Color(0.56,0.63,0.57,0.8))
-	rect(g,-11,0,22,27,Color(0.36,0.23,0.15))
-	rect(g,-7,3,14,24,Color(0.51,0.33,0.19))
-	g.draw_circle(Vector2(3,15),1.5,Color(0.9,0.73,0.35))
-	g.draw_colored_polygon(PackedVector2Array([Vector2(-70,-38),Vector2(-45,-79),Vector2(43,-79),Vector2(70,-38),Vector2(58,-31),Vector2(-58,-31)]),Color(0.43,0.2,0.15) if h.hp>150 else Color(0.29,0.2,0.16))
-	for y in [-65,-55,-45]:
-		g.draw_line(Vector2(-54,y),Vector2(53,y),Color(0.66,0.39,0.27,0.64),2)
-	for x in range(-45,46,18):
-		g.draw_line(Vector2(x,-77),Vector2(x+12,-39),Color(0.28,0.17,0.13,0.45),1.2)
-	g.draw_colored_polygon(PackedVector2Array([Vector2(-67,-39),Vector2(-58,-42),Vector2(-56,-34),Vector2(-64,-32)]),Color(0.83,0.67,0.46,0.7))
-	rect(g,45,-31,14,3,Color(0.33,0.31,0.26))
+	g.draw_texture_rect(HOUSE,Rect2(-90,-74,180,148),false)
 
 static func soldier(g,s,at):
 	var col=g.COL[s.team]

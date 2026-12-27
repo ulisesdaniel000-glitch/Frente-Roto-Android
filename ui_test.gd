@@ -7,9 +7,15 @@ func run():
 	var ground=load("res://assets/ground_tile.svg") as Texture2D
 	var infantry=load("res://assets/infantry.svg") as Texture2D
 	var tank=load("res://assets/tank.svg") as Texture2D
+	var covers=load("res://assets/cover_props.svg") as Texture2D
+	var house=load("res://assets/house.svg") as Texture2D
+	var ruins=load("res://assets/house_ruins.svg") as Texture2D
 	assert(ground.get_size()==Vector2(192,192) and ground.get_image().get_used_rect().has_area())
 	assert(infantry.get_size()==Vector2(96,96) and infantry.get_image().get_used_rect().has_area())
 	assert(tank.get_size()==Vector2(160,112) and tank.get_image().get_used_rect().has_area())
+	assert(covers.get_size()==Vector2(384,128) and covers.get_image().get_used_rect().has_area())
+	assert(house.get_size()==Vector2(180,148) and house.get_image().get_used_rect().has_area())
+	assert(ruins.get_size()==Vector2(180,148) and ruins.get_image().get_used_rect().has_area())
 	assert(g.buttons.size()==14)
 	var viewport_size=g.get_viewport_rect().size
 	if viewport_size.x>0 and viewport_size.y>0:

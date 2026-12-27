@@ -2,6 +2,10 @@ extends Node2D
 const W=Vector2(2400,1500)
 const TILT=0.65
 const POINT=Vector2(1200,750)
+const SPATIAL_CELL_SIZE=300.0
+const SPATIAL_COLS=8
+const SPATIAL_ROWS=5
+const MAX_EFFECTS=64
 const Art=preload("res://art.gd")
 const COL=[Color(0.25,0.55,1),Color(0.95,0.3,0.25)]
 
@@ -26,14 +30,16 @@ var cam=Vector2(600,750); var zoom=0.8
 var touches={}; var dragged=false
 var info: Label
 var houses=[]; var booms=[]; var impacts=[]; var grid: AStarGrid2D
+var spatial_grid=[[],[]]; var wounded_by_team=[[],[]]
 var res=[0.0,0.0]; var next_sq=[0,0]; var mode="Mover"; var buttons={}
-var box=Rect2(); var start=Vector2.ZERO; var frame=0
+var box=Rect2(); var start=Vector2.ZERO; var frame=0; var hud_timer=0.0
 
 func _ready():
 	setup(); build_ui()
 
 func setup(seed_value=7):
 	seed(seed_value)
+	init_spatial_grid()
 	soldiers.clear(); covers.clear(); shots.clear(); selected.clear(); houses.clear(); booms.clear(); impacts.clear()
 	score=[0.0,0.0]; winner=-1; ai_t=0.0; res=[100.0,100.0]; next_sq=[0,0]
 	grid=AStarGrid2D.new()
@@ -75,9 +81,60 @@ func spawn(team,type,p):
 		soldiers.append(s)
 	return sq
 
+func init_spatial_grid():
+	for team in 2:
+		if spatial_grid[team].size()==SPATIAL_COLS*SPATIAL_ROWS: continue
+		spatial_grid[team].clear()
+		for i in SPATIAL_COLS*SPATIAL_ROWS: spatial_grid[team].append([])
+
+func rebuild_spatial_grid():
+	for team in 2:
+		for cell in spatial_grid[team]: cell.clear()
+		wounded_by_team[team].clear()
+	for s in soldiers:
+		if s.dead: continue
+		if s.down:
+			wounded_by_team[s.team].append(s)
+			continue
+		var x=clampi(int(s.pos.x/SPATIAL_CELL_SIZE),0,SPATIAL_COLS-1)
+		var y=clampi(int(s.pos.y/SPATIAL_CELL_SIZE),0,SPATIAL_ROWS-1)
+		spatial_grid[s.team][y*SPATIAL_COLS+x].append(s)
+
+func nearest_enemy(s,rng):
+	var cx=clampi(int(s.pos.x/SPATIAL_CELL_SIZE),0,SPATIAL_COLS-1)
+	var cy=clampi(int(s.pos.y/SPATIAL_CELL_SIZE),0,SPATIAL_ROWS-1)
+	var reach=ceili((rng+8.0)/SPATIAL_CELL_SIZE)
+	var range_squared=rng*rng
+	var best=range_squared
+	var closest=null
+	for y in range(maxi(0,cy-reach),mini(SPATIAL_ROWS,cy+reach+1)):
+		for x in range(maxi(0,cx-reach),mini(SPATIAL_COLS,cx+reach+1)):
+			for o in spatial_grid[1-s.team][y*SPATIAL_COLS+x]:
+				if not o.active(): continue
+				var distance_squared=s.pos.distance_squared_to(o.pos)
+				if distance_squared>=range_squared: continue
+				o.seen=o.seen or s.team==0
+				if o.veh: distance_squared*=0.09 if s.at or s.veh else 16.0
+				if distance_squared<best:
+					best=distance_squared
+					closest=o
+	return closest
+
+func nearest_wounded(s,max_distance):
+	var best=max_distance*max_distance
+	var closest=null
+	for o in wounded_by_team[s.team]:
+		if o.veh or not o.down or o.dead: continue
+		var distance_squared=s.pos.distance_squared_to(o.pos)
+		if distance_squared<best:
+			best=distance_squared
+			closest=o
+	return closest
+
 func buy(team,type):
 	var cost=350 if type==3 else 150
-	if res[team]<cost or alive(team)>=45: return
+	var squad_size=1 if type==3 else 5
+	if res[team]<cost or alive(team)+squad_size>45: return
 	res[team]-=cost
 	spawn(team,type,Vector2(100 if team==0 else 2300,randf_range(400,1100)))
 
@@ -122,7 +179,7 @@ func move(s,v,dt):
 	s.pos=s.pos.move_toward(next,v*dt)
 
 func explode(p,team):
-	booms.append([p,0.6])
+	if booms.size()<MAX_EFFECTS: booms.append([p,0.6])
 	for o in soldiers:
 		if o.active() and o.pos.distance_to(p)<75:
 			if o.team!=team:
@@ -139,29 +196,33 @@ func explode(p,team):
 
 func hurt(o,dmg):
 	o.hp-=dmg; o.morale-=12; o.hit=0.24
-	impacts.append([o.pos,0.22,o.team])
+	if impacts.size()<MAX_EFFECTS: impacts.append([o.pos,0.22,o.team])
 	if o.hp>0: return
 	o.hp=0.0; o.down=true; o.bleed=0.6 if o.veh else 20.0
-	if o.veh: booms.append([o.pos,0.9])
+	if o.veh and booms.size()<MAX_EFFECTS: booms.append([o.pos,0.9])
 	for a in soldiers:
 		if a.team==o.team and a.pos.distance_to(o.pos)<150: a.morale-=15
 
 func _process(delta):
 	if not paused and winner<0:
 		step(min(delta,0.05)*speed)
-	if info:
+	hud_timer-=delta
+	if info and hud_timer<=0.0:
+		hud_timer=0.2
 		info.text="FRENTE ROTO   •   AZUL %03d   ROJO %03d    |    FUERZA %d / %d    |    SUMINISTROS %d%s" % [score[0],score[1],alive(0),alive(1),res[0],"" if winner<0 else ("    ¡VICTORIA!" if winner==0 else "    DERROTA")]
-	for n in buttons:
-		buttons[n].modulate=Color.YELLOW if n==mode else Color.WHITE
 	queue_redraw()
 
 func alive(t):
-	return soldiers.filter(func(s): return s.team==t and s.active()).size()
+	var count=0
+	for s in soldiers:
+		if s.team==t and s.active(): count+=1
+	return count
 
 func step(dt):
 	ai_t-=dt; frame+=1
 	if ai_t<=0:
 		ai_t=4.0; commander(1)
+	rebuild_spatial_grid()
 	for list in [[shots,2],[booms,1],[impacts,1]]:
 		for i in range(list[0].size()-1,-1,-1):
 			list[0][i][list[1]]-=dt
@@ -178,7 +239,7 @@ func step(dt):
 		# IA escalonada: cada unidad piensa en un cuadro distinto
 		update_soldier(s,dt,(frame+i)%6==0)
 	# restos viejos fuera de memoria
-	if frame%200==0: soldiers.assign(soldiers.filter(func(s): return not s.dead or s.fall<40))
+	if frame%200==0: soldiers.assign(soldiers.filter(func(s): return not s.dead or s.fall<40.0))
 	var n=[0,0]
 	for s in soldiers:
 		if s.active() and s.pos.distance_to(POINT)<150: n[s.team]+=1
@@ -193,17 +254,9 @@ func update_soldier(s,dt,retarget):
 	s.supp=max(0.0,s.supp-dt*25)
 	s.morale=min(100.0,s.morale+dt*4)
 	var rng=430.0 if s.mg or s.veh else 340.0
-	if s.target!=null and (not s.target.active() or s.pos.distance_to(s.target.pos)>rng): s.target=null
+	if s.target!=null and (not s.target.active() or s.pos.distance_squared_to(s.target.pos)>rng*rng): s.target=null
 	if retarget:
-		var best=INF
-		for o in soldiers:
-			if o.team!=s.team and o.active():
-				var d=s.pos.distance_to(o.pos)
-				if d>=rng: continue
-				o.seen=o.seen or s.team==0
-				# antitanque prioriza blindados; el resto los evita
-				if o.veh: d*=0.3 if s.at or s.veh else 4.0
-				if d<best: best=d; s.target=o
+		s.target=nearest_enemy(s,rng)
 		if s.morale<25 and not s.veh:
 			s.dest=Vector2(150 if s.team==0 else 2250,s.pos.y)
 		elif s.leader!=null and s.leader.active():
@@ -213,13 +266,13 @@ func update_soldier(s,dt,retarget):
 		elif not s.veh and not s.hold and s.supp>40 and s.pos.distance_to(s.dest)<8 and cover_of(s,s.target.pos if s.target else POINT)==null:
 			s.dest=cover_spot(s,s.pos,180.0)
 	if s.target==null and s.morale>=25 and not s.veh:
-		for o in soldiers:
-			if o.team==s.team and o.down and not o.dead and not o.veh and s.pos.distance_to(o.pos)<120:
-				if s.pos.distance_to(o.pos)>20:
-					s.dest=o.pos; move(s,55.0,dt)
-				else:
-					o.down=false; o.fall=0.0; o.hp=40.0; o.dest=o.pos; s.dest=s.pos; s.xp+=1
-				return
+		var wounded=nearest_wounded(s,120.0)
+		if wounded!=null:
+			if s.pos.distance_to(wounded.pos)>20:
+				s.dest=wounded.pos; move(s,55.0,dt)
+			else:
+				wounded.down=false; wounded.fall=0.0; wounded.hp=40.0; wounded.dest=wounded.pos; s.dest=s.pos; s.xp+=1
+			return
 		if s.supp<=0: s.hp=min(100.0,s.hp+dt*2)
 	if s.reload>0:
 		s.reload-=dt
@@ -323,6 +376,11 @@ func build_ui():
 		b.add_theme_stylebox_override("pressed",panel_style(Color(0.72,0.75,0.38,0.98),Color(0.9,0.89,0.62),2,6))
 		b.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
 		b.pressed.connect(press.bind(n,b)); bar.add_child(b); buttons[n]=b
+	update_mode_highlight()
+
+func update_mode_highlight():
+	for n in ["Mover","Atacar","Patrullar","Seguir","Caja"]:
+		if buttons.has(n): buttons[n].modulate=Color.YELLOW if n==mode else Color.WHITE
 
 func panel_style(background,border,border_width,radius):
 	var style=StyleBoxFlat.new()
@@ -357,6 +415,7 @@ func press(n,b):
 		"Pausa":
 			paused=not paused; b.text="Reanudar" if paused else "Pausa"
 		"Reiniciar": setup(randi())
+	update_mode_highlight()
 
 func mine(only_selected=true):
 	return soldiers.filter(func(s): return s.team==0 and s.active() and (not only_selected or selected.has(s.squad)))
@@ -396,7 +455,7 @@ func _unhandled_input(e):
 			if box.has_area():
 				for s in mine(false):
 					if box.abs().has_point(xform()*s.pos): selected[s.squad]=true
-				box=Rect2(); mode="Mover"
+				box=Rect2(); mode="Mover"; update_mode_highlight()
 			elif not dragged: tap(e.position)
 	elif e is InputEventScreenDrag and touches.has(e.index):
 		if touches.size()==1:
@@ -425,7 +484,7 @@ func tap(p):
 		if s.pos.distance_to(w)<30/zoom:
 			if mode=="Seguir" and not selected.has(s.squad):
 				for f in mine(): f.leader=s; f.patrol=[]; f.hold=false
-				mode="Mover"
+				mode="Mover"; update_mode_highlight()
 			elif selected.has(s.squad): selected.erase(s.squad)
 			else: selected[s.squad]=true
 			return
