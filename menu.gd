@@ -41,8 +41,16 @@ func _apply_audio() -> void:
 		AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(volume, 0.001)))
 
 func _build_shell() -> void:
+	# Ilustración táctica original a pantalla completa; el velo oscuro mantiene la lectura del menú.
+	var battlefield := TextureRect.new()
+	battlefield.texture = load("res://assets/menu_battlefield.svg")
+	battlefield.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	battlefield.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	battlefield.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(battlefield)
+
 	var background := ColorRect.new()
-	background.color = BG
+	background.color = Color(0.018, 0.027, 0.022, 0.56)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 
