@@ -32,5 +32,6 @@ jobs:
             echo "No verified asset changes."
           else
             git commit -m "Add verified free battlefield assets"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
