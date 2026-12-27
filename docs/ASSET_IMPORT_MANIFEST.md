@@ -23,3 +23,6 @@ desarrollará de forma original. Infantería no se descarga ni integra.
 La validación estructural y de importación no garantiza calidad visual ni FPS,
 memoria o temperatura en Android. Eso se evalúa después en una escena de prueba
 y en el teléfono.
+
+
+El pipeline descarga y convierte los modelos en un checkout aislado y hace rebase antes de publicar los binarios para no sobrescribir cambios simultáneos en la rama.
