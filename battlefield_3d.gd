@@ -11,6 +11,10 @@ var noise := FastNoiseLite.new()
 var camera_target := Vector3(1200.0, 0.0, 750.0)
 var drag_active := false
 var last_pointer := Vector2.ZERO
+var touch_origin := Vector2.ZERO
+var touch_moved := false
+var simulation: Node2D
+var unit_nodes: Dictionary = {}
 
 func _ready() -> void:
 	noise.seed = 4817
@@ -22,6 +26,7 @@ func _ready() -> void:
 	_build_forests()
 	_build_settlement()
 	_build_defenses()
+	_build_simulation_bridge()
 	_build_camera()
 	_build_hud()
 
@@ -219,6 +224,108 @@ func _build_defenses() -> void:
 		crater.position = Vector3(p.x,_height_at(p.x,p.y)+0.8,p.y)
 		add_child(crater)
 
+func _build_simulation_bridge() -> void:
+	# La simulación original sigue siendo la autoridad: IA, movimiento, daño y objetivos.
+	# Se oculta su presentación 2D y se conserva únicamente el estado de combate.
+	var simulation_script = load("res://main.gd")
+	simulation = simulation_script.new()
+	simulation.set("visual_bridge_mode", true)
+	add_child(simulation)
+	simulation.visible = false
+	simulation.set_process_unhandled_input(false)
+	simulation.set_process_input(false)
+	_sync_units()
+
+func _unit_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.88
+	return material
+
+func _add_unit_part(parent: Node3D, mesh: Mesh, material: Material, offset: Vector3) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = material
+	part.position = offset
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(part)
+	return part
+
+func _create_unit_visual(soldier) -> Dictionary:
+	var root := Node3D.new()
+	root.name = "Unit_%d_%d" % [soldier.team, soldier.squad]
+	add_child(root)
+	var team_color := Color(0.22, 0.48, 0.68) if soldier.team == 0 else Color(0.66, 0.25, 0.20)
+	var dark_color := team_color.darkened(0.48)
+	var body_material := _unit_material(team_color)
+	var dark_material := _unit_material(dark_color)
+	var detail_material := _unit_material(Color(0.20, 0.22, 0.18))
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 1.05 if soldier.veh else 0.72
+	ring_mesh.outer_radius = 1.18 if soldier.veh else 0.82
+	var ring := _add_unit_part(root, ring_mesh, _unit_material(Color(0.82, 0.88, 0.58)), Vector3(0, 0.12, 0))
+	ring.visible = false
+	if soldier.veh:
+		var hull := BoxMesh.new()
+		hull.size = Vector3(3.8, 1.25, 5.8)
+		_add_unit_part(root, hull, body_material, Vector3(0, 1.0, 0))
+		var track := BoxMesh.new()
+		track.size = Vector3(0.65, 0.85, 6.1)
+		_add_unit_part(root, track, dark_material, Vector3(-2.05, 0.75, 0))
+		_add_unit_part(root, track, dark_material, Vector3(2.05, 0.75, 0))
+		var turret := CylinderMesh.new()
+		turret.top_radius = 1.15
+		turret.bottom_radius = 1.25
+		turret.height = 0.8
+		turret.radial_segments = 8
+		_add_unit_part(root, turret, body_material, Vector3(0, 1.95, 0.15))
+		var barrel := BoxMesh.new()
+		barrel.size = Vector3(0.24, 0.24, 2.8)
+		_add_unit_part(root, barrel, detail_material, Vector3(0, 2.0, -1.8))
+	else:
+		var torso := CapsuleMesh.new()
+		torso.radius = 0.42
+		torso.height = 1.45
+		_add_unit_part(root, torso, body_material, Vector3(0, 1.05, 0))
+		var head := SphereMesh.new()
+		head.radius = 0.31
+		head.height = 0.62
+		_add_unit_part(root, head, _unit_material(Color(0.49, 0.40, 0.30)), Vector3(0, 1.98, 0))
+		var helmet := SphereMesh.new()
+		helmet.radius = 0.34
+		helmet.height = 0.28
+		_add_unit_part(root, helmet, dark_material, Vector3(0, 2.18, 0))
+		var pack := BoxMesh.new()
+		pack.size = Vector3(0.52, 0.72, 0.34)
+		_add_unit_part(root, pack, dark_material, Vector3(0, 1.12, 0.43))
+		var rifle := BoxMesh.new()
+		rifle.size = Vector3(0.13, 0.13, 1.0)
+		_add_unit_part(root, rifle, detail_material, Vector3(0.28, 1.18, -0.38))
+	return {"root": root, "ring": ring}
+
+func _sync_units() -> void:
+	if simulation == null:
+		return
+	var live_ids: Dictionary = {}
+	for soldier in simulation.soldiers:
+		var unit_id: int = soldier.get_instance_id()
+		live_ids[unit_id] = true
+		if not unit_nodes.has(unit_id):
+			unit_nodes[unit_id] = _create_unit_visual(soldier)
+		var visual: Dictionary = unit_nodes[unit_id]
+		var root: Node3D = visual.root
+		var terrain_y := _height_at(soldier.pos.x, soldier.pos.y)
+		root.position = Vector3(soldier.pos.x, terrain_y, soldier.pos.y)
+		var facing: Vector2 = soldier.face
+		if facing.length_squared() > 0.001:
+			root.look_at(root.global_position + Vector3(facing.x, 0.0, facing.y), Vector3.UP)
+		visual.ring.visible = soldier.team == 0 and simulation.selected.has(soldier.squad)
+		root.visible = not soldier.dead or soldier.fall < 40.0
+	for unit_id in unit_nodes.keys():
+		if not live_ids.has(unit_id):
+			unit_nodes[unit_id].root.queue_free()
+			unit_nodes.erase(unit_id)
+
 func _build_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "Camera3D"
@@ -249,15 +356,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			drag_active = true
+			touch_moved = false
+			touch_origin = event.position
 			last_pointer = event.position
 		else:
+			if drag_active and not touch_moved:
+				_handle_tap(event.position)
 			drag_active = false
 	elif event is InputEventScreenDrag and drag_active:
 		var delta: Vector2 = event.position - last_pointer
+		if event.position.distance_to(touch_origin) > 10.0: touch_moved = true
 		last_pointer = event.position
-		camera_target.x = clampf(camera_target.x - delta.x * camera.size / 720.0, -1050.0, 1050.0)
-		camera_target.z = clampf(camera_target.z - delta.y * camera.size / 720.0, -620.0, 620.0)
-		_update_camera()
+		if touch_moved:
+			camera_target.x = clampf(camera_target.x - delta.x * camera.size / 720.0, 0.0, MAP_SIZE.x)
+			camera_target.z = clampf(camera_target.z - delta.y * camera.size / 720.0, 0.0, MAP_SIZE.y)
+			_update_camera()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			camera.size = maxf(850.0, camera.size * 0.88)
@@ -266,13 +379,43 @@ func _unhandled_input(event: InputEvent) -> void:
 		_update_camera()
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		var delta: Vector2 = event.relative
-		camera_target.x = clampf(camera_target.x - delta.x * camera.size / 720.0, -1050.0, 1050.0)
-		camera_target.z = clampf(camera_target.z - delta.y * camera.size / 720.0, -620.0, 620.0)
+		camera_target.x = clampf(camera_target.x - delta.x * camera.size / 720.0, 0.0, MAP_SIZE.x)
+		camera_target.z = clampf(camera_target.z - delta.y * camera.size / 720.0, 0.0, MAP_SIZE.y)
 		_update_camera()
+
+func _handle_tap(screen_position: Vector2) -> void:
+	if simulation == null: return
+	var closest = null
+	var closest_distance := 30.0
+	for soldier in simulation.soldiers:
+		if soldier.team != 0 or not soldier.active(): continue
+		var world_position := Vector3(soldier.pos.x, _height_at(soldier.pos.x, soldier.pos.y) + (2.0 if not soldier.veh else 1.0), soldier.pos.y)
+		var screen_unit := camera.unproject_position(world_position)
+		var distance := screen_unit.distance_to(screen_position)
+		if distance < closest_distance:
+			closest_distance = distance
+			closest = soldier
+	if closest != null:
+		if simulation.selected.has(closest.squad):
+			simulation.selected.erase(closest.squad)
+		else:
+			simulation.selected[closest.squad] = true
+		_sync_units()
+		return
+	if simulation.selected.is_empty(): return
+	var origin := camera.project_ray_origin(screen_position)
+	var direction := camera.project_ray_normal(screen_position)
+	if absf(direction.y) < 0.0001: return
+	var distance_to_ground := -origin.y / direction.y
+	if distance_to_ground < 0.0: return
+	var point := origin + direction * distance_to_ground
+	var destination := Vector2(clampf(point.x, 0.0, MAP_SIZE.x), clampf(point.z, 0.0, MAP_SIZE.y))
+	for squad_id in simulation.selected.keys():
+		simulation.order(0, int(squad_id), destination, true)
 
 func _update_camera() -> void:
 	camera.position = Vector3(camera_target.x, 1450.0, camera_target.z + 1150.0)
 	camera.look_at(camera_target)
 
 func _process(_delta: float) -> void:
-	pass
+	_sync_units()
