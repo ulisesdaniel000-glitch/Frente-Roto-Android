@@ -10,6 +10,11 @@ func _run() -> void:
 		push_error("Asset manifest missing or invalid.")
 		quit(1)
 		return
+	var asset_builder := load("res://battlefield_assets.gd") as Script
+	if asset_builder == null:
+		push_error("battlefield_assets.gd failed to parse in Godot 4.3.")
+		quit(1)
+		return
 	var model_count := 0
 	var texture_count := 0
 	var audio_count := 0

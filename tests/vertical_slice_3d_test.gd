@@ -12,7 +12,7 @@ func _run() -> void:
 		return
 	print("VS-1: instanciando escenario...")
 	var scene := packed.instantiate()
-	scene.lightweight_test_mode = true
+	scene.set("lightweight_test_mode", true)
 	root.add_child(scene)
 	print("VS-1: verificando componentes...")
 	if scene.camera == null:

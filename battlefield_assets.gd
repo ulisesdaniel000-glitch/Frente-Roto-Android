@@ -38,9 +38,12 @@ func _material(diffuse: Texture2D, normal: Texture2D = null) -> StandardMaterial
 \treturn mat
 
 func _add_triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, uv_scale: float) -> void:
-\tst.set_uv(Vector2(a.x*uv_scale,a.z*uv_scale)); st.add_vertex(a)
-\tst.set_uv(Vector2(b.x*uv_scale,b.z*uv_scale)); st.add_vertex(b)
-\tst.set_uv(Vector2(c.x*uv_scale,c.z*uv_scale)); st.add_vertex(c)
+\tst.set_uv(Vector2(a.x*uv_scale,a.z*uv_scale))
+	st.add_vertex(a)
+\tst.set_uv(Vector2(b.x*uv_scale,b.z*uv_scale))
+	st.add_vertex(b)
+\tst.set_uv(Vector2(c.x*uv_scale,c.z*uv_scale))
+	st.add_vertex(c)
 
 func _ribbon(points: PackedVector3Array, width: float, y_offset: float, material: Material, uv_scale: float) -> void:
 \tvar st := SurfaceTool.new()
@@ -175,10 +178,14 @@ func _build_defenses() -> void:
 \t\tvar p := Vector2(660+float(i)*19.0,1070+sin(float(i)*0.7)*15.0)
 \t\tvar crater := MeshInstance3D.new()
 \t\tvar mesh := CylinderMesh.new()
-\t\tmesh.top_radius=8.0; mesh.bottom_radius=11.0; mesh.height=1.0; mesh.radial_segments=8
+\t\tmesh.top_radius = 8.0
+		mesh.bottom_radius = 11.0
+		mesh.height = 1.0
+		mesh.radial_segments = 8
 \t\tcrater.mesh=mesh
 \t\tvar mat := StandardMaterial3D.new()
-\t\tmat.albedo_color=Color(0.12,0.12,0.095); mat.roughness=1.0
+\t\tmat.albedo_color = Color(0.12,0.12,0.095)
+		mat.roughness = 1.0
 \t\tcrater.material_override=mat
 \t\tcrater.position=Vector3(p.x,_height(p.x,p.y)+0.8,p.y)
 \t\tadd_child(crater)
