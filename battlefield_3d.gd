@@ -138,7 +138,7 @@ func _spawn_vfx(effect_name: String, world_position: Vector2, size_multiplier: f
 
 func _play_world_sound(stream: AudioStream, world_position: Vector2, volume_db: float = -8.0) -> void:
 	if audio_instances.size() >= 12:
-		var oldest := audio_instances.pop_front()
+		var oldest: AudioStreamPlayer3D = audio_instances.pop_front()
 		if is_instance_valid(oldest):
 			oldest.stop()
 			oldest.queue_free()
@@ -486,7 +486,7 @@ func _build_hud() -> void:
 	note.add_theme_color_override("font_color",Color(0.65,0.74,0.63))
 	note.add_theme_font_size_override("font_size",11)
 	layer.add_child(note)
-	var viewport_size := get_viewport_rect().size
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
 	var map_panel := PanelContainer.new()
 	map_panel.position = Vector2(viewport_size.x-202.0,14.0)
 	var map_style := StyleBoxFlat.new()
