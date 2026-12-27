@@ -60,15 +60,15 @@ def decompress_basis(path):
  out=path.with_name(path.stem+"_ktxdecoded.glb")
  subprocess.run(["gltf-transform","ktxdecompress",str(path),str(out)],check=True,timeout=180)
  d=out.read_bytes(); doc2,info2=parse(d,out)
- if "KHR_texture_basisu" in doc2.get("extensionsRequired",[]):
-  raise RuntimeError("KTX Basis extension still required after decompression: "+str(path))
+ if "KHR_texture_basisu" in doc2.get("extensionsUsed",[])+doc2.get("extensionsRequired",[]):
+  raise RuntimeError("KTX Basis extension still present after decompression: "+str(path))
  out.replace(path)
  update_record(path,d,info2,"glTF Transform 4.5.0 ktxdecompress (Basis/KTX2 to PNG)",old)
  print("DECOMPRESSED KTX2",path,info2)
 
 def convert(path):
  decompress_basis(path)
- data=path.read_bytes(); doc,info=parse(data,path); bad={"EXT_meshopt_compression","KHR_mesh_quantization"}
+ data=path.read_bytes(); doc,info=parse(data,path); bad={"EXT_meshopt_compression","KHR_mesh_quantization","KHR_texture_basisu"}
  if not bad.intersection(doc.get("extensionsUsed",[])+doc.get("extensionsRequired",[])): return
  old=hashlib.sha256(data).hexdigest(); out=path.with_name(path.stem+"_godot43.glb")
  subprocess.run([gltfpack(),"-i",str(path),"-o",str(out),"-noq","-kn","-km","-ke"],check=True,timeout=120)
