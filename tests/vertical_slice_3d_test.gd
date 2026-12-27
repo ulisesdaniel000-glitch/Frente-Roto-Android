@@ -44,6 +44,26 @@ func _run() -> void:
 		scene.queue_free()
 		quit(1)
 		return
-	print("VS-1 PASS: escena 3D, terreno, capas y cámara creados.")
+	if scene.simulation == null:
+		push_error("No se conectó la simulación RTS existente")
+		scene.queue_free()
+		quit(1)
+		return
+	if scene.simulation.soldiers.size() < 30:
+		push_error("La simulación no generó las escuadras iniciales")
+		scene.queue_free()
+		quit(1)
+		return
+	if scene.unit_nodes.size() != scene.simulation.soldiers.size():
+		push_error("No todas las unidades lógicas tienen representación 3D")
+		scene.queue_free()
+		quit(1)
+		return
+	if scene.simulation.get_child_count() != 0:
+		push_error("La simulación 2D creó UI dentro del puente visual")
+		scene.queue_free()
+		quit(1)
+		return
+	print("VS-2 PASS: simulación RTS conectada y unidades representadas en 3D.")
 	scene.queue_free()
 	quit()
