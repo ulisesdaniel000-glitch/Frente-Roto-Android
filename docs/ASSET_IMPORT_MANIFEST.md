@@ -17,7 +17,7 @@ KHR_mesh_quantization se convierten con gltfpack v1.3, desactivando cuantizació
 y preservando nombres de nodos/materiales. Luego se prueba la importación con
 Godot 4.3.
 
-VFX y audio siguen pendientes de descarga binaria y verificación. Interfaz se
+Audio militar: el pipeline descarga el mini-pack CC0 de hamsunqiu, verifica su manifiesto y convierte los WAV a OGG; los ambientes y motor de BigSoundBank se comprimen para Android. VFX sigue pendiente de descarga binaria y verificación. Interfaz se
 desarrollará de forma original. Infantería no se descarga ni integra.
 
 La validación estructural y de importación no garantiza calidad visual ni FPS,
