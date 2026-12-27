@@ -41,6 +41,8 @@ func _ready():
 	setup(); build_ui()
 
 func setup(seed_value=7):
+	deployment_type=-1
+	deployment_message=""
 	seed(seed_value)
 	init_spatial_grid()
 	soldiers.clear(); covers.clear(); shots.clear(); selected.clear(); houses.clear(); booms.clear(); impacts.clear()
@@ -212,7 +214,7 @@ func _process(delta):
 	hud_timer-=delta
 	if info and hud_timer<=0.0:
 		hud_timer=0.2
-		var deploy_status = "  |  TOCÁ EL TERRENO PARA DESPLEGAR" if deployment_type >= 0 else ""
+		var deploy_status = "  |  TOCÁ TU SECTOR AZUL PARA DESPLEGAR" if deployment_type >= 0 else ("  |  "+deployment_message if not deployment_message.is_empty() else "")
 		info.text="FRENTE ROTO   •   AZUL %03d   ROJO %03d    |    FUERZA %d / %d    |    SUMINISTROS %d%s%s" % [score[0],score[1],alive(0),alive(1),res[0],deploy_status,"" if winner<0 else ("    ¡VICTORIA!" if winner==0 else "    DERROTA")]
 		update_card_labels()
 	queue_redraw()
@@ -466,6 +468,8 @@ func control_bar_height():
 	return row_height+card_height+35
 
 func press(n,b):
+	if n not in ["+Fusil","+MG","+Tanque"]:
+		deployment_type=-1
 	match n:
 		"Todos":
 			for s in mine(false): selected[s.squad]=true
@@ -476,9 +480,15 @@ func press(n,b):
 				order_one(s,s.pos if s.veh else cover_spot(s,s.pos,200.0)); s.hold=true
 		"Replegar":
 			for sq in selected: order(0,sq,Vector2(250,350+(sq%4)*260))
-		"+Fusil": deployment_type=0 if deployment_type!=0 else -1
-		"+MG": deployment_type=1 if deployment_type!=1 else -1
-		"+Tanque": deployment_type=3 if deployment_type!=3 else -1
+		"+Fusil":
+			deployment_type=0 if deployment_type!=0 else -1
+			deployment_message="SELECCIONÁ UN PUNTO EN TU SECTOR AZUL" if deployment_type>=0 else "DESPLIEGUE CANCELADO"
+		"+MG":
+			deployment_type=1 if deployment_type!=1 else -1
+			deployment_message="SELECCIONÁ UN PUNTO EN TU SECTOR AZUL" if deployment_type>=0 else "DESPLIEGUE CANCELADO"
+		"+Tanque":
+			deployment_type=3 if deployment_type!=3 else -1
+			deployment_message="SELECCIONÁ UN PUNTO EN TU SECTOR AZUL" if deployment_type>=0 else "DESPLIEGUE CANCELADO"
 		"Reiniciar":
 			deployment_type=-1
 			setup(randi())
