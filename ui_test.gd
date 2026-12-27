@@ -4,6 +4,17 @@ func run():
 	var g=load("res://main.tscn").instantiate()
 	root.add_child(g)
 	await process_frame
+	var ground=load("res://assets/ground_tile.svg") as Texture2D
+	var infantry=load("res://assets/infantry.svg") as Texture2D
+	var tank=load("res://assets/tank.svg") as Texture2D
+	assert(ground.get_size()==Vector2(192,192) and ground.get_image().get_used_rect().has_area())
+	assert(infantry.get_size()==Vector2(96,96) and infantry.get_image().get_used_rect().has_area())
+	assert(tank.get_size()==Vector2(160,112) and tank.get_image().get_used_rect().has_area())
+	assert(g.buttons.size()==14)
+	var viewport_size=g.get_viewport_rect().size
+	if viewport_size.x>0 and viewport_size.y>0:
+		assert(g.control_bar_height()<viewport_size.y*0.3)
+		assert(g.minimap().end.x<=viewport_size.x)
 	for n in ["Todos","Atacar","Patrullar","+Fusil","Defender","Replegar","Mover","Pausa","Pausa"]:
 		g.press(n,g.buttons[n])
 	g.tap(Vector2(600,300)); g.zoom_at(Vector2(400,300),1.5)

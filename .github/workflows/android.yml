@@ -71,6 +71,9 @@ jobs:
           unzip -q -o /tmp/godot/templates.tpz -d /tmp/godot/templates
           cp -a /tmp/godot/templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
 
+      - name: Import Godot project resources
+        run: "$GODOT" --headless --editor --path . --import --quit
+
       - name: Run headless tests
         run: |
           "$GODOT" --headless --path . -s test.gd
@@ -78,7 +81,7 @@ jobs:
 
       - name: Build Android APK
         run: |
-          APK=build/FrenteRoto-v0.2-android-arm64-signed.apk
+          APK=build/FrenteRoto-v0.3-enhanced-android-arm64.apk
           "$GODOT" --headless --path . --export-debug "Android" "$APK"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
@@ -90,6 +93,6 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Frente-Roto-v0.2-Android-arm64-signed
-          path: build/FrenteRoto-v0.2-android-arm64-signed.apk
+          name: Frente-Roto-v0.3-Enhanced-Android-arm64
+          path: build/FrenteRoto-v0.3-enhanced-android-arm64.apk
           if-no-files-found: error

@@ -2,7 +2,6 @@ extends Node2D
 const W=Vector2(2400,1500)
 const TILT=0.65
 const POINT=Vector2(1200,750)
-const BAR=150.0
 const Art=preload("res://art.gd")
 const COL=[Color(0.25,0.55,1),Color(0.95,0.3,0.25)]
 
@@ -13,7 +12,7 @@ class Soldier:
 	var ammo=30; var reload=0.0; var cd=0.0; var bleed=0.0
 	var down=false; var dead=false; var target=null
 	var at=false; var veh=false; var seen=false; var hold=false
-	var face=Vector2.RIGHT; var walk=0.0; var flash=0.0; var fall=0.0
+	var face=Vector2.RIGHT; var walk=0.0; var flash=0.0; var fall=0.0; var hit=0.0
 	var path=PackedVector2Array(); var path_to=Vector2.INF
 	var patrol=[]; var leader=null
 	func active(): return not dead and not down
@@ -26,7 +25,7 @@ var think=0.0; var ai_t=0.0
 var cam=Vector2(600,750); var zoom=0.8
 var touches={}; var dragged=false
 var info: Label
-var houses=[]; var booms=[]; var grid: AStarGrid2D
+var houses=[]; var booms=[]; var impacts=[]; var grid: AStarGrid2D
 var res=[0.0,0.0]; var next_sq=[0,0]; var mode="Mover"; var buttons={}
 var box=Rect2(); var start=Vector2.ZERO; var frame=0
 
@@ -35,7 +34,7 @@ func _ready():
 
 func setup(seed_value=7):
 	seed(seed_value)
-	soldiers.clear(); covers.clear(); shots.clear(); selected.clear(); houses.clear(); booms.clear()
+	soldiers.clear(); covers.clear(); shots.clear(); selected.clear(); houses.clear(); booms.clear(); impacts.clear()
 	score=[0.0,0.0]; winner=-1; ai_t=0.0; res=[100.0,100.0]; next_sq=[0,0]
 	grid=AStarGrid2D.new()
 	grid.region=Rect2i(0,0,60,38); grid.cell_size=Vector2(40,40); grid.offset=Vector2(20,20)
@@ -139,7 +138,8 @@ func explode(p,team):
 				covers.assign(covers.filter(func(c): return c.get("house")!=h))
 
 func hurt(o,dmg):
-	o.hp-=dmg; o.morale-=12
+	o.hp-=dmg; o.morale-=12; o.hit=0.24
+	impacts.append([o.pos,0.22,o.team])
 	if o.hp>0: return
 	o.hp=0.0; o.down=true; o.bleed=0.6 if o.veh else 20.0
 	if o.veh: booms.append([o.pos,0.9])
@@ -150,7 +150,7 @@ func _process(delta):
 	if not paused and winner<0:
 		step(min(delta,0.05)*speed)
 	if info:
-		info.text="AZUL %d  ROJO %d  |  Unidades %d/%d  |  Recursos %d%s" % [score[0],score[1],alive(0),alive(1),res[0],"" if winner<0 else ("   ¡VICTORIA!" if winner==0 else "   DERROTA")]
+		info.text="FRENTE ROTO   •   AZUL %03d   ROJO %03d    |    FUERZA %d / %d    |    SUMINISTROS %d%s" % [score[0],score[1],alive(0),alive(1),res[0],"" if winner<0 else ("    ¡VICTORIA!" if winner==0 else "    DERROTA")]
 	for n in buttons:
 		buttons[n].modulate=Color.YELLOW if n==mode else Color.WHITE
 	queue_redraw()
@@ -162,7 +162,7 @@ func step(dt):
 	ai_t-=dt; frame+=1
 	if ai_t<=0:
 		ai_t=4.0; commander(1)
-	for list in [[shots,2],[booms,1]]:
+	for list in [[shots,2],[booms,1],[impacts,1]]:
 		for i in range(list[0].size()-1,-1,-1):
 			list[0][i][list[1]]-=dt
 			if list[0][i][list[1]]<=0: list[0].remove_at(i)
@@ -189,6 +189,7 @@ func step(dt):
 
 func update_soldier(s,dt,retarget):
 	s.cd-=dt
+	s.hit=max(0.0,s.hit-dt)
 	s.supp=max(0.0,s.supp-dt*25)
 	s.morale=min(100.0,s.morale+dt*4)
 	var rng=430.0 if s.mg or s.veh else 340.0
@@ -263,27 +264,81 @@ func commander(team):
 		if s.target!=null: seen.append(s.target.pos)
 	buy(team,3 if randf()<0.3 else (1 if randf()<0.3 else 0))
 	var weak=alive(team)<6 and seen.size()>alive(team)
+	var contact=POINT
+	for enemy_pos in seen: contact+=enemy_pos
+	if not seen.is_empty(): contact=(contact-POINT)/seen.size()
+	var flank=Vector2(0,1 if team==1 else -1)
 	var i=0
 	for sq in squads:
-		var p=POINT+Vector2(0,(i%4-1.5)*30)
+		var side=1.0 if i%2==0 else -1.0
+		var p=POINT+Vector2(0,(i%4-1.5)*65)+flank*side*55
 		if weak: p=Vector2(2000 if team==1 else 400,600+i*150)
-		elif i%3==1 and not seen.is_empty(): p=seen.pick_random()+Vector2(0,-160 if i%2 else 160)
-		if not squads[sq]: order(team,sq,p,true,50.0)
+		elif not seen.is_empty() and i%3==1: p=contact+flank*side*210
+		elif not seen.is_empty() and i%3==2: p=contact+flank*side*80
+		if not squads[sq]: order(team,sq,p,true,85.0)
 		i+=1
 
 func build_ui():
 	var layer=CanvasLayer.new(); add_child(layer)
-	info=Label.new(); info.position=Vector2(20,12)
-	info.add_theme_font_size_override("font_size",24); layer.add_child(info)
-	var bar=GridContainer.new(); bar.columns=7; layer.add_child(bar)
-	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	bar.offset_top=-BAR+6; bar.offset_bottom=-6
+	var status=PanelContainer.new()
+	status.position=Vector2(14,12)
+	status.add_theme_stylebox_override("panel",panel_style(Color(0.035,0.055,0.05,0.9),Color(0.48,0.56,0.39,0.9),1,8))
+	layer.add_child(status)
+	info=Label.new()
+	var screen=get_viewport_rect().size
+	var row_height=clampf(screen.y*0.067,30.0,48.0)
+	info.add_theme_font_size_override("font_size",clampi(int(screen.x/64.0),14,20))
+	info.add_theme_color_override("font_color",Color(0.91,0.91,0.78))
+	info.add_theme_color_override("font_shadow_color",Color(0,0,0,0.9))
+	info.add_theme_constant_override("shadow_offset_x",1)
+	info.add_theme_constant_override("shadow_offset_y",2)
+	status.add_child(info)
+	status.add_theme_constant_override("margin_left",14)
+	status.add_theme_constant_override("margin_right",14)
+	status.add_theme_constant_override("margin_top",8)
+	status.add_theme_constant_override("margin_bottom",8)
+	var bar=GridContainer.new(); bar.columns=7
+	var dock=PanelContainer.new()
+	dock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	dock.offset_top=-control_bar_height(); dock.offset_bottom=-5
+	dock.add_theme_stylebox_override("panel",panel_style(Color(0.035,0.05,0.045,0.9),Color(0.42,0.5,0.36,0.9),1,10))
+	layer.add_child(dock)
+	bar.add_theme_constant_override("h_separation",5)
+	bar.add_theme_constant_override("v_separation",5)
+	dock.add_theme_constant_override("margin_left",8)
+	dock.add_theme_constant_override("margin_right",8)
+	dock.add_theme_constant_override("margin_top",7)
+	dock.add_theme_constant_override("margin_bottom",7)
+	dock.add_child(bar)
 	for n in ["Todos","Ninguno","Caja","Mover","Atacar","Patrullar","Seguir","Defender","Replegar","+Fusil","+MG","+Tanque","Pausa","Reiniciar"]:
 		var b=Button.new(); b.text=n; b.focus_mode=Control.FOCUS_NONE
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.y=66
-		b.add_theme_font_size_override("font_size",22)
+		b.custom_minimum_size.y=row_height
+		b.add_theme_font_size_override("font_size",clampi(int(screen.x/72.0),11,17))
+		b.add_theme_color_override("font_color",Color(0.88,0.9,0.82))
+		b.add_theme_color_override("font_hover_color",Color.WHITE)
+		b.add_theme_color_override("font_pressed_color",Color(0.08,0.12,0.08))
+		b.add_theme_stylebox_override("normal",panel_style(Color(0.12,0.16,0.13,0.96),Color(0.3,0.39,0.3),1,6))
+		b.add_theme_stylebox_override("hover",panel_style(Color(0.2,0.27,0.19,0.98),Color(0.67,0.73,0.46),2,6))
+		b.add_theme_stylebox_override("pressed",panel_style(Color(0.72,0.75,0.38,0.98),Color(0.9,0.89,0.62),2,6))
+		b.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
 		b.pressed.connect(press.bind(n,b)); bar.add_child(b); buttons[n]=b
+
+func panel_style(background,border,border_width,radius):
+	var style=StyleBoxFlat.new()
+	style.bg_color=background
+	style.border_color=border
+	style.set_border_width_all(border_width)
+	style.set_corner_radius_all(radius)
+	style.content_margin_left=10
+	style.content_margin_right=10
+	style.content_margin_top=4
+	style.content_margin_bottom=4
+	return style
+
+func control_bar_height():
+	var row_height=clampf(get_viewport_rect().size.y*0.067,30.0,48.0)
+	return row_height*2+26
 
 func press(n,b):
 	match n:
@@ -323,14 +378,16 @@ func xform():
 	return Transform2D(Vector2(zoom,0),Vector2(0,zoom*TILT),half-cam*Vector2(zoom,zoom*TILT))
 
 func minimap():
-	return Rect2(get_viewport_rect().size.x-260,10,250,156)
+	var width=clampf(get_viewport_rect().size.x*0.2,120.0,250.0)
+	var size=Vector2(width,width*0.624)
+	return Rect2(get_viewport_rect().size.x-width-10,10,size.x,size.y)
 
 func _unhandled_input(e):
 	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		zoom_at(e.position,1.1 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 0.9)
 	if e is InputEventScreenTouch:
 		if e.pressed:
-			if e.position.y>get_viewport_rect().size.y-BAR: return
+			if e.position.y>get_viewport_rect().size.y-control_bar_height(): return
 			dragged=not touches.is_empty()
 			if not dragged: start=e.position
 			touches[e.index]=e.position
