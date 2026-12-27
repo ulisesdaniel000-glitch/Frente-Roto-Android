@@ -141,7 +141,7 @@ func _show_briefing() -> void:
 	_add_paragraph("01  Capturar la zona central.\n02  Mantener el control hasta alcanzar 100 puntos.\n03  Evitar que la fuerza propia sea aniquilada.")
 	_add_section("FUERZAS DISPONIBLES")
 	_add_paragraph("Fusileros  •  Apoyo de ametralladora  •  Unidad blindada")
-	_add_action("DESPLEGAR UNIDADES", _launch_game, true)
+	_add_action("DESPLEGAR UNIDADES", "Entrar al campo de batalla.", _launch_game, true)
 	_add_back(_show_campaign)
 
 func _show_settings() -> void:
@@ -194,7 +194,7 @@ func _show_settings() -> void:
 		_save_settings()
 	)
 	content.add_child(tutorial)
-	_add_action("RESTABLECER AJUSTES", func():
+	_add_action("RESTABLECER AJUSTES", "Volver a los valores predeterminados.", func():
 		settings = {"master_volume": 0.8, "camera_sensitivity": 1.0, "show_tutorial": true}
 		_save_settings()
 		_apply_audio()
