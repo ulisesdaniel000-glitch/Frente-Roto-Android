@@ -80,3 +80,5 @@ func _run() -> void:
 # CI uses asset import validation separately from the lightweight scene smoke test.
 
 # Explicitly set the smoke-test flag through Object.set for dynamic script typing.
+
+# Guard against missing root script before touching dynamic scene properties.
