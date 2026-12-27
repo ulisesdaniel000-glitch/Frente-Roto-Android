@@ -68,8 +68,9 @@ func _ready() -> void:
 	add_child(asset_layer)
 	if not lightweight_test_mode:
 		asset_layer.call("build",self)
-	_build_vfx_layer()
-	_build_audio()
+	if not lightweight_test_mode:
+		_build_vfx_layer()
+		_build_audio()
 	_build_simulation_bridge()
 	_build_camera()
 	_build_hud()

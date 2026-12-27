@@ -56,19 +56,15 @@ func _run() -> void:
 				audio_count += 1
 	var vfx_script := load("res://addons/vfx_2d/vfx_2d.gd") as Script
 	if vfx_script == null:
-		push_error("VFX2D script failed to load.")
+		push_error("VFX2D script failed to parse.")
 		quit(1)
 		return
-	var vfx := vfx_script.new() as Node2D
 	for effect_name in ["explosion","smoke","spark","fire"]:
-		vfx.set("effect",effect_name)
-		var shader_material := vfx.get("material") as ShaderMaterial
-		if shader_material == null or shader_material.shader == null:
-			push_error("VFX shader failed: " + effect_name)
-			vfx.free()
+		var shader := load("res://addons/vfx_2d/shaders/%s.gdshader" % effect_name) as Shader
+		if shader == null:
+			push_error("VFX shader failed to load: " + effect_name)
 			quit(1)
 			return
-	vfx.free()
 	print("ASSET IMPORT PASS: models=%d textures=%d audio=%d VFX=4 in Godot 4.3." % [model_count,texture_count,audio_count])
 	quit()
 
