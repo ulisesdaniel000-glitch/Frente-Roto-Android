@@ -70,3 +70,5 @@ func _run() -> void:
 	quit()
 
 # The full asset set is imported separately; this scene test uses the lightweight smoke-test mode.
+
+# CI timeout uses TERM followed by KILL if the headless renderer stalls.
