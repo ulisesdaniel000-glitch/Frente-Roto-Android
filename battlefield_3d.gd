@@ -44,6 +44,9 @@ var drag_active := false
 var last_pointer := Vector2.ZERO
 var touch_origin := Vector2.ZERO
 var touch_moved := false
+var touch_points: Dictionary = {}
+var pinch_last_distance := 0.0
+var pinch_last_midpoint := Vector2.ZERO
 var simulation: Node2D
 var unit_nodes: Dictionary = {}
 var lightweight_test_mode := false
@@ -95,7 +98,7 @@ func _build_lighting() -> void:
 	sun.light_color = Color(1.0, 0.91, 0.76)
 	sun.light_energy = 1.15
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 1800.0
+	sun.directional_shadow_max_distance = 2400.0
 	add_child(sun)
 
 func _height_at(x: float, z: float) -> float:
@@ -206,15 +209,21 @@ func _build_terrain() -> void:
 	terrain_mesh.material_override = material
 	add_child(terrain_mesh)
 func _add_triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
+	var second := b
+	var third := c
+	if (second-a).cross(third-a).y < 0.0:
+		var swap := second
+		second = third
+		third = swap
 	st.set_uv(Vector2(a.x*0.02,a.z*0.02))
 	st.set_color(color)
 	st.add_vertex(a)
-	st.set_uv(Vector2(b.x*0.02,b.z*0.02))
+	st.set_uv(Vector2(second.x*0.02,second.z*0.02))
 	st.set_color(color)
-	st.add_vertex(b)
-	st.set_uv(Vector2(c.x*0.02,c.z*0.02))
+	st.add_vertex(second)
+	st.set_uv(Vector2(third.x*0.02,third.z*0.02))
 	st.set_color(color)
-	st.add_vertex(c)
+	st.add_vertex(third)
 func _ribbon(points: PackedVector3Array, width: float, color: Color, y_offset: float = 1.2) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -542,33 +551,65 @@ func _build_hud() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			drag_active = true
-			touch_moved = false
-			touch_origin = event.position
-			last_pointer = event.position
+			touch_points[event.index] = event.position
+			if touch_points.size() == 1:
+				drag_active = true
+				touch_moved = false
+				touch_origin = event.position
+				last_pointer = event.position
+			elif touch_points.size() == 2:
+				var points: Array = touch_points.values()
+				pinch_last_distance = (points[0] as Vector2).distance_to(points[1] as Vector2)
+				pinch_last_midpoint = ((points[0] as Vector2)+(points[1] as Vector2))*0.5
+				touch_moved = true
 		else:
-			if drag_active and not touch_moved:
-				_handle_tap(event.position)
-			drag_active = false
-	elif event is InputEventScreenDrag and drag_active:
-		var delta: Vector2 = event.position - last_pointer
-		if event.position.distance_to(touch_origin) > 10.0: touch_moved = true
-		last_pointer = event.position
-		if touch_moved:
-			camera_target.x = clampf(camera_target.x - delta.x * camera.size / 720.0, 0.0, MAP_SIZE.x)
-			camera_target.z = clampf(camera_target.z - delta.y * camera.size / 720.0, 0.0, MAP_SIZE.y)
+			if touch_points.has(event.index):
+				touch_points.erase(event.index)
+			if touch_points.is_empty():
+				if drag_active and not touch_moved:
+					_handle_tap(event.position)
+				drag_active = false
+				touch_moved = false
+				pinch_last_distance = 0.0
+			elif touch_points.size() == 1:
+				var remaining: Vector2 = touch_points.values()[0]
+				last_pointer = remaining
+				touch_origin = remaining
+				drag_active = true
+				touch_moved = true
+	elif event is InputEventScreenDrag and touch_points.has(event.index):
+		var previous: Vector2 = touch_points[event.index]
+		touch_points[event.index] = event.position
+		if touch_points.size() >= 2:
+			var points: Array = touch_points.values()
+			var first: Vector2 = points[0]
+			var second: Vector2 = points[1]
+			var distance := first.distance_to(second)
+			var midpoint := (first+second)*0.5
+			var pan := midpoint-pinch_last_midpoint
+			if pinch_last_distance > 1.0 and distance > 1.0:
+				camera.size = clampf(camera.size*pinch_last_distance/distance,850.0,2400.0)
+			camera_target.x = clampf(camera_target.x-pan.x*camera.size/720.0,0.0,MAP_SIZE.x)
+			camera_target.z = clampf(camera_target.z-pan.y*camera.size/720.0,0.0,MAP_SIZE.y)
+			pinch_last_distance = distance
+			pinch_last_midpoint = midpoint
+			touch_moved = true
 			_update_camera()
+		else:
+			var delta := event.position-previous
+			if event.position.distance_to(touch_origin) > 10.0:
+				touch_moved = true
+			if touch_moved:
+				camera_target.x = clampf(camera_target.x-delta.x*camera.size/720.0,0.0,MAP_SIZE.x)
+				camera_target.z = clampf(camera_target.z-delta.y*camera.size/720.0,0.0,MAP_SIZE.y)
+				_update_camera()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			camera.size = maxf(850.0, camera.size * 0.88)
+			camera.size = maxf(850.0,camera.size*0.88)
+			_update_camera()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			camera.size = minf(2400.0, camera.size * 1.12)
-		_update_camera()
-	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		var delta: Vector2 = event.relative
-		camera_target.x = clampf(camera_target.x - delta.x * camera.size / 720.0, 0.0, MAP_SIZE.x)
-		camera_target.z = clampf(camera_target.z - delta.y * camera.size / 720.0, 0.0, MAP_SIZE.y)
-		_update_camera()
+			camera.size = minf(2400.0,camera.size*1.12)
+			_update_camera()
 
 func _handle_tap(screen_position: Vector2) -> void:
 	if simulation == null: return
