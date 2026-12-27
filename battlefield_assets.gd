@@ -130,11 +130,11 @@ func _build_forests() -> void:
 		var trunk_basis := Basis().rotated(Vector3.UP,yaw).scaled(Vector3(scale_factor,scale_factor,scale_factor))
 		trunk_transforms.append(Transform3D(trunk_basis,Vector3(p.x,ground+5.0*scale_factor,p.y)))
 		if rng.randf() < 0.42:
-			var basis := Basis().rotated(Vector3.UP,yaw).scaled(Vector3(scale_factor,scale_factor,scale_factor))
-			conifer_transforms.append(Transform3D(basis,Vector3(p.x,ground+18.0*scale_factor,p.y)))
+			var conifer_basis := Basis().rotated(Vector3.UP,yaw).scaled(Vector3(scale_factor,scale_factor,scale_factor))
+			conifer_transforms.append(Transform3D(conifer_basis,Vector3(p.x,ground+18.0*scale_factor,p.y)))
 		else:
-			var basis := Basis().rotated(Vector3.UP,yaw).scaled(Vector3(12.0*scale_factor,10.0*scale_factor,12.0*scale_factor))
-			broadleaf_transforms.append(Transform3D(basis,Vector3(p.x,ground+15.0*scale_factor,p.y)))
+			var broadleaf_basis := Basis().rotated(Vector3.UP,yaw).scaled(Vector3(12.0*scale_factor,10.0*scale_factor,12.0*scale_factor))
+			broadleaf_transforms.append(Transform3D(broadleaf_basis,Vector3(p.x,ground+15.0*scale_factor,p.y)))
 	var trunk_mesh := CylinderMesh.new()
 	trunk_mesh.top_radius = 0.8
 	trunk_mesh.bottom_radius = 1.7
