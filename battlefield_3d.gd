@@ -221,6 +221,7 @@ func _build_defenses() -> void:
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
+	camera.name = "Camera3D"
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 1750.0
 	camera.position = Vector3(camera_target.x, 1450.0, camera_target.z + 1150.0)
